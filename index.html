@@ -871,6 +871,72 @@
       .skin-grid { grid-template-columns: 1fr; }
     }
 
+    /* Friends Side Drawer (Fortnite-style) */
+    #friends-drawer {
+      position: fixed;
+      top: 58px;
+      right: 0;
+      bottom: 36px;
+      width: min(310px, 88vw);
+      background: rgba(10, 19, 40, 0.94);
+      border-left: 1.5px solid rgba(148, 197, 255, 0.28);
+      box-shadow: -14px 0 40px rgba(0, 0, 0, 0.55);
+      z-index: 52;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transform: translateX(0);
+      transition: transform 0.22s ease;
+    }
+    #friends-drawer.closed {
+      transform: translateX(105%);
+      pointer-events: none;
+    }
+    .fd-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(148, 197, 255, 0.2);
+      padding-bottom: 8px;
+    }
+    .fd-header h3 {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #facc15;
+    }
+    .fd-section-lbl {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #93c5fd;
+      margin-top: 4px;
+    }
+    .fn-icon-btn {
+      position: relative;
+    }
+    .friend-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+    .friend-badge.show { display: inline-flex; }
+
     /* HUD */
     #hud {
       position: fixed;
@@ -1482,6 +1548,23 @@
     </div>
   </div>
 
+  <!-- Slide-out Friends Side Drawer -->
+  <div id="friends-drawer" class="closed">
+    <div class="fd-header">
+      <h3>Friends</h3>
+      <button class="mini-btn" id="btn-close-friends">✕</button>
+    </div>
+    <div class="friend-add-row" style="margin-bottom:4px;">
+      <input type="text" class="auth-field" id="friend-input" placeholder="Add username..." maxlength="20" style="padding:8px 10px;font-size:12px;" />
+      <button class="friend-add-btn" id="btn-add-friend" style="padding:0 12px;font-size:11px;">ADD</button>
+    </div>
+    <div class="fd-section-lbl" id="req-section-lbl" style="display:none;">Incoming Requests</div>
+    <div class="friends-list" id="friend-requests-list" style="max-height:140px;"></div>
+    <div class="fd-section-lbl">Your Squad</div>
+    <div class="friends-list" id="friends-list" style="flex:1;max-height:none;"></div>
+    <p style="font-size:10.5px;color:#94a3b8;margin-top:auto;">Status: <strong id="mp-status-friends" style="color:#38bdf8;">Live (PlayFab + Tab Sync)</strong></p>
+  </div>
+
   <!-- Wave Banner -->
   <div id="wave-banner">WAVE 1</div>
 
@@ -1600,7 +1683,6 @@
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>PLAY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOADOUT</span></button>
-        <button class="fn-tab" data-tab="friends"><span>FRIENDS</span></button>
         <button class="fn-tab" data-tab="challenges"><span>CHALLENGES</span></button>
         <button class="fn-tab" data-tab="settings"><span>CONTROLS</span></button>
       </div>
@@ -1613,6 +1695,7 @@
           <span class="fn-coin">N</span>
           <span id="lobby-best">0</span>
         </div>
+        <button class="fn-icon-btn" id="btn-friends-drawer" title="Friends List">👥<span class="friend-badge" id="friend-req-badge">0</span></button>
         <button class="fn-icon-btn" id="btn-lobby-mic" title="Voice Chat Mic (B)">🎙️</button>
         <button class="fn-icon-btn" id="btn-lobby-mute" title="Toggle Audio">🔊</button>
       </div>
@@ -1674,16 +1757,6 @@
         <div class="stat-box"><div class="sv" id="stat-wave">1</div><div class="sl">Best Wave</div></div>
       </div>
       <div class="fn-challenges-list" id="panel-challenges-list" style="padding:0;"></div>
-    </div>
-
-    <div class="fn-subpanel hidden" id="panel-friends">
-      <h2>Friends List</h2>
-      <div class="friend-add-row">
-        <input type="text" class="auth-field" id="friend-input" placeholder="Enter friend username..." maxlength="20" />
-        <button class="friend-add-btn" id="btn-add-friend">ADD</button>
-      </div>
-      <div class="friends-list" id="friends-list"></div>
-      <p style="font-size:11px;color:#94a3b8;margin-top:12px;">Status: <strong id="mp-status-friends" style="color:#38bdf8;">Local Mode</strong> · Paste your free PlayFab Title ID &amp; Photon App ID in the config to sync online.</p>
     </div>
 
     <div class="fn-subpanel hidden" id="panel-settings">
@@ -2850,6 +2923,7 @@
         if (!txt) return;
         const name = currentUser ? currentUser.username : 'Guest';
         appendChatMessage(name, txt);
+        broadcastLive({ type: 'chat', sender: name, text: txt, tabId: TAB_ID });
         inp.value = '';
         inp.blur();
       }
@@ -2924,6 +2998,71 @@
         showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
       }
 
+      // Live cross-tab sync (Chat, Friend Requests, Accepts) via BroadcastChannel
+      const REQS_KEY = 'nightfort_friend_reqs_v1';
+      let liveChan = null;
+      try { liveChan = new BroadcastChannel('nightfort_live'); } catch (e) {}
+
+      function loadAccountsFresh() {
+        try {
+          accountsDb = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || '{}') || {};
+        } catch (e) {}
+        return accountsDb;
+      }
+
+      function loadFriendReqs() {
+        try { return JSON.parse(localStorage.getItem(REQS_KEY) || '[]') || []; } catch (e) { return []; }
+      }
+
+      function saveFriendReqs(reqs) {
+        try { localStorage.setItem(REQS_KEY, JSON.stringify(reqs)); } catch (e) {}
+      }
+
+      function broadcastLive(payload) {
+        try {
+          if (liveChan) liveChan.postMessage(payload);
+        } catch (e) {}
+        // Storage fallback for browsers that isolate BroadcastChannel
+        try {
+          localStorage.setItem('nightfort_last_event', JSON.stringify({ ...payload, _ts: Date.now() + Math.random() }));
+        } catch (e) {}
+      }
+
+      function handleLiveEvent(msg) {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'chat') {
+          if (msg.tabId === TAB_ID) return;
+          appendChatMessage(msg.sender, msg.text, false);
+        } else if (msg.type === 'friend_req' && currentUser) {
+          if (msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+            showToast(`Friend request from ${msg.from}!`);
+            renderFriendsUI();
+          }
+        } else if (msg.type === 'friend_accept' && currentUser) {
+          if (msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+            if (!Array.isArray(currentUser.friends)) currentUser.friends = [];
+            if (!currentUser.friends.some(f => f.name.toLowerCase() === msg.from.toLowerCase())) {
+              currentUser.friends.push({ name: msg.from, online: true, status: 'Online · Lobby' });
+              persistAccount();
+            }
+            showToast(`${msg.from} accepted your friend request!`);
+            renderFriendsUI();
+          }
+        }
+      }
+
+      const TAB_ID = 't_' + Math.random().toString(36).slice(2);
+      if (liveChan) {
+        liveChan.onmessage = (ev) => handleLiveEvent(ev.data);
+      }
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === 'nightfort_last_event' && ev.newValue) {
+          try { handleLiveEvent(JSON.parse(ev.newValue)); } catch (e) {}
+        } else if (ev.key === REQS_KEY) {
+          renderFriendsUI();
+        }
+      });
+
       function persistAccount() {
         if (!currentUser) return;
         try {
@@ -2944,7 +3083,62 @@
 
       function renderFriendsUI() {
         const listEl = document.getElementById('friends-list');
+        const reqEl = document.getElementById('friend-requests-list');
+        const reqLbl = document.getElementById('req-section-lbl');
+        const badge = document.getElementById('friend-req-badge');
         if (!listEl) return;
+
+        // Render incoming requests for currentUser
+        const myName = currentUser ? currentUser.username.toLowerCase() : '';
+        const allReqs = loadFriendReqs();
+        const incoming = myName ? allReqs.filter(r => r.to.toLowerCase() === myName) : [];
+
+        if (badge) {
+          badge.textContent = String(incoming.length);
+          badge.classList.toggle('show', incoming.length > 0);
+        }
+        if (reqLbl) reqLbl.style.display = incoming.length > 0 ? 'block' : 'none';
+        if (reqEl) {
+          reqEl.innerHTML = incoming.map((r, i) => `
+            <div class="friend-row" style="border-color:rgba(250,204,21,0.45);">
+              <div>
+                <div class="friend-name">${r.from}</div>
+                <div class="friend-status" style="color:#facc15;">Wants to be friends</div>
+              </div>
+              <div class="friend-actions">
+                <button class="mini-btn invite" data-accept="${i}">✓</button>
+                <button class="mini-btn remove" data-decline="${i}">✕</button>
+              </div>
+            </div>
+          `).join('');
+          reqEl.querySelectorAll('[data-accept]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const req = incoming[Number(btn.dataset.accept)];
+              if (!req || !currentUser) return;
+              if (!Array.isArray(currentUser.friends)) currentUser.friends = [];
+              if (!currentUser.friends.some(f => f.name.toLowerCase() === req.from.toLowerCase())) {
+                currentUser.friends.push({ name: req.from, online: true, status: 'Online · Lobby' });
+              }
+              const remaining = loadFriendReqs().filter(x => !(x.from.toLowerCase() === req.from.toLowerCase() && x.to.toLowerCase() === myName));
+              saveFriendReqs(remaining);
+              persistAccount();
+              playfabPost('AddFriend', { FriendTitleDisplayName: req.from });
+              broadcastLive({ type: 'friend_accept', from: currentUser.username, to: req.from });
+              showToast(`You & ${req.from} are now friends!`);
+              renderFriendsUI();
+            });
+          });
+          reqEl.querySelectorAll('[data-decline]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const req = incoming[Number(btn.dataset.decline)];
+              if (!req) return;
+              const remaining = loadFriendReqs().filter(x => !(x.from.toLowerCase() === req.from.toLowerCase() && x.to.toLowerCase() === myName));
+              saveFriendReqs(remaining);
+              renderFriendsUI();
+            });
+          });
+        }
+
         const friends = (currentUser && currentUser.friends) ? currentUser.friends : [];
         if (friends.length === 0) {
           listEl.innerHTML = '<div style="font-size:12px;color:#94a3b8;padding:12px;text-align:center;border:1px dashed rgba(148,197,255,0.2);border-radius:10px;">No friends yet — add a username above to build your squad.</div>';
@@ -4314,7 +4508,6 @@
         // Return lobby UI to PLAY tab
         document.querySelectorAll('.fn-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'play'));
         document.getElementById('panel-loadout').classList.add('hidden');
-        document.getElementById('panel-friends').classList.add('hidden');
         document.getElementById('panel-challenges').classList.add('hidden');
         document.getElementById('panel-settings').classList.add('hidden');
         document.getElementById('fn-nameplate').style.opacity = '1';
@@ -4492,21 +4685,34 @@
       });
 
       // Friends list add handler
-      function addFriendFromInput() {
+      async function addFriendFromInput() {
         const inp = document.getElementById('friend-input');
         const name = (inp.value || '').trim();
         if (name.length < 3) { showToast('Enter at least 3 characters'); return; }
         if (!currentUser) return;
+        if (name.toLowerCase() === currentUser.username.toLowerCase()) {
+          showToast("You can't add yourself!");
+          return;
+        }
         if (!Array.isArray(currentUser.friends)) currentUser.friends = [];
         if (currentUser.friends.some(f => f.name.toLowerCase() === name.toLowerCase())) {
           showToast(`${name} is already on your list`);
           return;
         }
-        currentUser.friends.push({ name, online: true, status: isCloudConfigured ? 'Online' : 'Online · Lobby' });
-        persistAccount();
-        renderFriendsUI();
+        // Save pending friend request for other tabs / accounts
+        const reqs = loadFriendReqs();
+        if (!reqs.some(r => r.from.toLowerCase() === currentUser.username.toLowerCase() && r.to.toLowerCase() === name.toLowerCase())) {
+          reqs.push({ from: currentUser.username, to: name });
+          saveFriendReqs(reqs);
+        }
+        // Notify any open tab live
+        broadcastLive({ type: 'friend_req', from: currentUser.username, to: name });
+        // Also attempt PlayFab AddFriend when online
+        if (playfabSessionTicket) {
+          await playfabPost('AddFriend', { FriendTitleDisplayName: name });
+        }
         inp.value = '';
-        showToast(`Added ${name} to Friends!`);
+        showToast(`Friend request sent to ${name}!`);
       }
       document.getElementById('btn-add-friend').addEventListener('click', addFriendFromInput);
       document.getElementById('friend-input').addEventListener('keydown', (e) => {
@@ -4589,6 +4795,7 @@
           return;
         }
         const key = rawUser.toLowerCase();
+        loadAccountsFresh();
 
         if (authMode === 'create') {
           if (accountsDb[key]) {
@@ -4626,20 +4833,49 @@
           elAuth.classList.add('hidden');
           showToast(playfabSessionTicket ? `PlayFab Account Created: ${rawUser}` : `Account created! Welcome, ${rawUser}`);
         } else {
-          const acc = accountsDb[key];
+          // 1) Try PlayFab cloud login first
+          const pfLogin = await playfabPost('LoginWithPlayFab', {
+            TitleId: MULTIPLAYER_CONFIG.PLAYFAB_TITLE_ID,
+            Username: rawUser,
+            Password: pass
+          });
+          if (pfLogin && !pfLogin._error && pfLogin.SessionTicket) {
+            playfabSessionTicket = pfLogin.SessionTicket;
+            playfabId = pfLogin.PlayFabId;
+            currentUser = { username: rawUser, isGuest: false, friends: [] };
+            await loadPlayFabUserData();
+            persistAccount();
+            renderLobbyUI();
+            renderSkinsUI();
+            applyUserToLobby();
+            elAuth.classList.add('hidden');
+            showToast(`Signed in to PlayFab: ${rawUser}`);
+            return;
+          }
+          // 2) Fresh localStorage fallback (works across tabs & offline!)
+          const acc = loadAccountsFresh()[key];
           if (!acc || acc.pass !== pass) {
-            elAuthErr.textContent = 'Invalid username or password.';
+            elAuthErr.textContent = (pfLogin && pfLogin._error) ? pfLogin._error : 'Invalid username or password.';
             return;
           }
           currentUser = { username: acc.username, isGuest: false, friends: acc.friends || [] };
-          if (acc.stats) careerStats = { ...acc.stats };
+          if (acc.stats) careerStats = { ...careerStats, ...acc.stats };
           bestScore = acc.bestScore || 0;
           persistAccount();
           renderLobbyUI();
+          renderSkinsUI();
           applyUserToLobby();
           elAuth.classList.add('hidden');
           showToast(`Welcome back, ${acc.username}!`);
         }
+      });
+      document.getElementById('btn-friends-drawer').addEventListener('click', () => {
+        const d = document.getElementById('friends-drawer');
+        d.classList.toggle('closed');
+        if (!d.classList.contains('closed')) renderFriendsUI();
+      });
+      document.getElementById('btn-close-friends').addEventListener('click', () => {
+        document.getElementById('friends-drawer').classList.add('closed');
       });
       document.getElementById('btn-lobby-mute').addEventListener('click', () => {
         const m = AudioSys.toggleMute();
@@ -4655,10 +4891,8 @@
           tab.classList.add('active');
           const key = tab.dataset.tab;
           document.getElementById('panel-loadout').classList.toggle('hidden', key !== 'loadout');
-          document.getElementById('panel-friends').classList.toggle('hidden', key !== 'friends');
           document.getElementById('panel-challenges').classList.toggle('hidden', key !== 'challenges');
           document.getElementById('panel-settings').classList.toggle('hidden', key !== 'settings');
-          if (key === 'friends') renderFriendsUI();
           const isPlay = key === 'play';
           document.getElementById('fn-nameplate').style.opacity = isPlay ? '1' : '0';
           document.getElementById('fn-left-card').style.opacity = isPlay ? '1' : '0.3';
