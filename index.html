@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>NIGHTFORT — 1st &amp; 3rd Person Tactical Shooter</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
+  <title>NIGHTFORT v1.9 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <style>
     :root {
@@ -1647,20 +1648,59 @@
     }
 
     .slot-pill {
-      padding: 4px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--muted);
-      font-size: 10px;
-      font-weight: 700;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 64px;
+      height: 48px;
+      padding: 3px 4px;
+      border-radius: 7px;
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 23, 42, 0.62);
+      color: #cbd5e1;
+      font-size: 9px;
+      font-weight: 800;
       cursor: pointer;
+      transition: all 0.14s ease;
     }
-
+    .slot-pill svg {
+      width: 50px;
+      height: 30px;
+      display: block;
+      margin-top: 4px;
+      transform: rotate(-18deg);
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.55));
+      transition: transform 0.16s ease;
+    }
+    .slot-pill:hover svg {
+      transform: rotate(-12deg) scale(1.08);
+    }
+    .slot-pill.active svg {
+      transform: rotate(-15deg) scale(1.1);
+    }
+    .slot-num {
+      position: absolute;
+      top: 2px;
+      left: 4px;
+      font-size: 9px;
+      font-weight: 900;
+      color: #94a3b8;
+      line-height: 1;
+    }
+    .slot-pill:hover {
+      background: rgba(30, 58, 138, 0.45);
+      border-color: rgba(148, 197, 255, 0.45);
+    }
     .slot-pill.active {
-      background: rgba(56, 189, 248, 0.22);
+      background: rgba(56, 189, 248, 0.24);
       border-color: var(--accent);
       color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+    }
+    .slot-pill.active .slot-num {
+      color: #facc15;
     }
 
     /* Crosshair & Hitmarker */
@@ -2039,6 +2079,59 @@
       margin-bottom: 8px;
     }
     .party-btns { display: flex; gap: 6px; margin-top: 8px; }
+  
+    .fn-logo { display: flex; align-items: center; gap: 8px; }
+    .nf-ver {
+      font-size: 11px;
+      font-style: normal;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #facc15;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      padding: 2px 6px;
+      border-radius: 4px;
+      align-self: center;
+    }
+    .chat-mic-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 30px;
+      padding: 0 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 197, 255, 0.35);
+      border-radius: 4px;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .chat-mic-btn:hover { background: rgba(30, 58, 138, 0.65); }
+    .chat-mic-btn.active {
+      border-color: #4ade80;
+      color: #4ade80;
+      background: rgba(20, 83, 45, 0.55);
+    }
+    .mic-meter {
+      width: 5px;
+      height: 16px;
+      background: rgba(15, 23, 42, 0.85);
+      border-radius: 3px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+    }
+    .mic-level-bar {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(180deg, #facc15 0%, #4ade80 65%, #22c55e 100%);
+      border-radius: 2px;
+      transition: height 0.05s linear;
+    }
+    .fn-icon-btn svg, .pill-btn svg { width: 16px; height: 16px; display: block; }
+    .fn-icon-btn.active { border-color: #4ade80; color: #4ade80; }
   </style>
 </head>
 <body>
@@ -2058,6 +2151,10 @@
     <div class="chat-log" id="chat-log"></div>
     <div class="chat-input-row">
       <input type="text" id="chat-input" placeholder="Chat (Enter to send)..." maxlength="120" />
+      <button type="button" class="chat-mic-btn" id="btn-chat-mic" title="Voice Chat Mic (B)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        <span class="mic-meter"><span class="mic-level-bar" id="mic-level-bar"></span></span>
+      </button>
       <button id="chat-send-btn">SEND</button>
     </div>
   </div>
@@ -2069,13 +2166,13 @@
       <div id="party-invite-text" style="font-size:13px;font-weight:800;color:#fff;margin-top:2px;">Player invited you!</div>
     </div>
     <button class="mini-btn invite" id="btn-pip-accept">ACCEPT</button>
-    <button class="mini-btn remove" id="btn-pip-decline">✕</button>
+    <button class="mini-btn remove" id="btn-pip-decline"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   </div>
 
   <div id="friends-drawer" class="closed">
     <div class="fd-header">
       <h3 style="display:flex;align-items:center;gap:7px;">Friends <span id="backend-dot" title="PlayFab / Photon offline (local mode)" style="width:9px;height:9px;border-radius:50%;background:#64748b;display:inline-block;"></span></h3>
-      <button class="mini-btn" id="btn-close-friends">✕</button>
+      <button class="mini-btn" id="btn-close-friends"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
     </div>
     <div class="friend-add-row" style="margin-bottom:4px;">
       <input type="text" class="auth-field" id="friend-input" placeholder="Add username..." maxlength="20" style="padding:8px 10px;font-size:12px;" />
@@ -2132,9 +2229,9 @@
         <span id="cam-label">1ST PERSON</span>
         <kbd>V</kbd>
       </button>
-      <button class="pill-btn" id="btn-mic" title="Voice Chat Mic (B)">🎙️</button>
-      <button class="pill-btn" id="btn-mute" title="Toggle Audio (M)">🔊</button>
-      <button class="pill-btn" id="btn-touch-toggle" title="Touch Controls">📱</button>
+      <button class="pill-btn" id="btn-mic" title="Voice Chat Mic (B)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+      <button class="pill-btn" id="btn-mute" title="Toggle Audio (M)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
+      <button class="pill-btn" id="btn-touch-toggle" title="Touch Controls"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></button>
       <button class="pill-btn" id="btn-pause" title="Pause (Esc/Q)">⏸</button>
     </div>
 
@@ -2177,11 +2274,108 @@
         <span class="ammo-reserve">/ <span id="hud-reserve">∞</span></span>
       </div>
       <div class="weapon-slots">
-        <button class="slot-pill active" data-slot="0">1 AR</button>
-        <button class="slot-pill" data-slot="1">2 SG</button>
-        <button class="slot-pill" data-slot="2">3 SMG</button>
-        <button class="slot-pill" data-slot="3">4 SNP</button>
-        <button class="slot-pill" data-slot="4">5 RPG</button>
+        <button class="slot-pill active" data-slot="0" title="1 · M4A1 Carbine">
+          <span class="slot-num">1</span>
+          <svg viewBox="0 0 68 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Stock -->
+            <path d="M4 12h11v7H8l-4 4z" fill="#334155" stroke="#0f172a" stroke-width="1"/>
+            <!-- Buffer tube -->
+            <rect x="14" y="13" width="6" height="4" fill="#1e293b"/>
+            <!-- Receiver -->
+            <rect x="19" y="11" width="18" height="8" rx="1" fill="#475569" stroke="#0f172a" stroke-width="1"/>
+            <!-- Pistol grip -->
+            <path d="M22 19h5l-2 8h-4z" fill="#1e293b"/>
+            <!-- Curved Magazine -->
+            <path d="M31 19h5l2 9h-5z" fill="#334155" stroke="#0f172a" stroke-width="0.9"/>
+            <!-- Handguard rail -->
+            <rect x="37" y="11.5" width="14" height="6.5" rx="1" fill="#38bdf8" stroke="#0f172a" stroke-width="0.9"/>
+            <line x1="40" y1="13" x2="40" y2="16.5" stroke="#0c4a6e" stroke-width="1"/>
+            <line x1="44" y1="13" x2="44" y2="16.5" stroke="#0c4a6e" stroke-width="1"/>
+            <line x1="48" y1="13" x2="48" y2="16.5" stroke="#0c4a6e" stroke-width="1"/>
+            <!-- Optic -->
+            <rect x="24" y="7" width="9" height="4" rx="1" fill="#0f172a"/>
+            <rect x="26" y="8" width="5" height="2" fill="#38bdf8"/>
+            <!-- Barrel -->
+            <rect x="51" y="13.2" width="13" height="2.8" fill="#64748b"/>
+            <rect x="62" y="12.6" width="3" height="4" fill="#0f172a"/>
+          </svg>
+        </button>
+        <button class="slot-pill" data-slot="1" title="2 · M870 Shotgun">
+          <span class="slot-num">2</span>
+          <svg viewBox="0 0 68 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Wood Stock -->
+            <path d="M3 18l9-5h11v6h-7l-9 5H3z" fill="#92400e" stroke="#451a03" stroke-width="1"/>
+            <!-- Grip -->
+            <path d="M21 19h4l-2 6h-4z" fill="#78350f"/>
+            <!-- Steel Receiver -->
+            <rect x="22" y="12" width="15" height="7" rx="1" fill="#64748b" stroke="#0f172a" stroke-width="1"/>
+            <!-- Ejection port -->
+            <rect x="27" y="13.5" width="6" height="2.5" fill="#1e293b"/>
+            <!-- Barrel & Mag Tube -->
+            <rect x="37" y="12.5" width="27" height="3.2" fill="#94a3b8" stroke="#0f172a" stroke-width="0.8"/>
+            <rect x="37" y="16" width="22" height="2.6" fill="#475569"/>
+            <!-- Wood Pump Forend -->
+            <rect x="41" y="15.2" width="12" height="4.8" rx="1" fill="#b45309" stroke="#451a03" stroke-width="0.9"/>
+            <line x1="44" y1="15.5" x2="44" y2="19.5" stroke="#78350f" stroke-width="1"/>
+            <line x1="47" y1="15.5" x2="47" y2="19.5" stroke="#78350f" stroke-width="1"/>
+            <line x1="50" y1="15.5" x2="50" y2="19.5" stroke="#78350f" stroke-width="1"/>
+          </svg>
+        </button>
+        <button class="slot-pill" data-slot="2" title="3 · P90 SMG">
+          <span class="slot-num">3</span>
+          <svg viewBox="0 0 68 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Bullpup Body -->
+            <path d="M10 12h42v9H38l-2 5h-6l2-5H22l-2 5h-6l2-5h-6z" fill="#334155" stroke="#0f172a" stroke-width="1"/>
+            <!-- Top translucent magazine -->
+            <rect x="18" y="9.5" width="24" height="3.5" rx="1" fill="#f59e0b" stroke="#78350f" stroke-width="0.8"/>
+            <!-- Reflex sight -->
+            <path d="M40 6h8v6h-8z" fill="#1e293b"/>
+            <rect x="42" y="7.5" width="4" height="2.5" fill="#4ade80"/>
+            <!-- Thumbhole cutouts -->
+            <rect x="17" y="14.5" width="8" height="4" rx="1.5" fill="#0f172a"/>
+            <rect x="29" y="14.5" width="7" height="4" rx="1.5" fill="#0f172a"/>
+            <!-- Stubby Barrel -->
+            <rect x="52" y="13.5" width="8" height="3.5" fill="#64748b"/>
+          </svg>
+        </button>
+        <button class="slot-pill" data-slot="3" title="4 · AWM Sniper">
+          <span class="slot-num">4</span>
+          <svg viewBox="0 0 68 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- OD Green Tactical Stock -->
+            <path d="M2 16l10-4h16v6h-4l-1 5h-4l1-5h-6l-2 4H2z" fill="#4d7c0f" stroke="#1a2e05" stroke-width="1"/>
+            <!-- Chassis Receiver -->
+            <rect x="24" y="11.5" width="16" height="6.5" rx="1" fill="#365314" stroke="#1a2e05" stroke-width="0.9"/>
+            <!-- Bolt -->
+            <rect x="26" y="13.5" width="4" height="2.2" fill="#e2e8f0"/>
+            <!-- Elevated Scope -->
+            <rect x="22" y="6" width="18" height="4.5" rx="1.5" fill="#0f172a"/>
+            <rect x="27" y="10" width="2" height="2" fill="#334155"/>
+            <rect x="34" y="10" width="2" height="2" fill="#334155"/>
+            <rect x="39" y="6.8" width="2.2" height="3" fill="#38bdf8"/>
+            <!-- Long Fluted Barrel + Muzzle Brake -->
+            <rect x="40" y="12.8" width="22" height="2.6" fill="#64748b"/>
+            <rect x="61" y="11.8" width="5" height="4.6" rx="0.6" fill="#1e293b"/>
+          </svg>
+        </button>
+        <button class="slot-pill" data-slot="4" title="5 · RPG-7">
+          <span class="slot-num">5</span>
+          <svg viewBox="0 0 68 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Exhaust Cone -->
+            <path d="M3 12l5 2v4l-5 2z" fill="#334155" stroke="#0f172a" stroke-width="0.9"/>
+            <!-- Main Tube -->
+            <rect x="8" y="13.5" width="35" height="5" fill="#475569" stroke="#0f172a" stroke-width="0.9"/>
+            <!-- Wooden Heat Shield -->
+            <rect x="18" y="12.8" width="14" height="6.4" rx="1.2" fill="#b45309" stroke="#451a03" stroke-width="0.9"/>
+            <!-- Grips -->
+            <rect x="22" y="19" width="3.5" height="7" rx="0.8" fill="#78350f"/>
+            <rect x="32" y="19" width="3.5" height="6.5" rx="0.8" fill="#78350f"/>
+            <!-- Iron Sight -->
+            <rect x="37" y="10" width="3" height="3.5" fill="#1e293b"/>
+            <!-- Warhead Rocket -->
+            <path d="M43 13h7l14 3-14 3h-7z" fill="#65a30d" stroke="#1a2e05" stroke-width="0.9"/>
+            <path d="M51 13.6l9 2.4-9 2.4z" fill="#facc15"/>
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -2219,7 +2413,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo">NIGHTFORT</div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.9</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -2229,22 +2423,22 @@
       </div>
       <div class="fn-top-right">
         <button class="fn-profile-btn" id="btn-account-open" title="Account / Change Username">
-          <span style="color:#facc15;">♛</span>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="#facc15" style="vertical-align:-2px;"><path d="M2 18L4 7l5 4 3-6 3 6 5-4 2 11H2z"/></svg>
           <span id="lobby-top-user">GUEST</span>
         </button>
         <div class="fn-currency" title="Best Score">
           <span class="fn-coin">N</span>
           <span id="lobby-best">0</span>
         </div>
-        <button class="fn-icon-btn" id="btn-friends-drawer" title="Friends List">👥<span class="friend-badge" id="friend-req-badge">0</span></button>
-        <button class="fn-icon-btn" id="btn-lobby-mic" title="Voice Chat Mic (B)">🎙️</button>
-        <button class="fn-icon-btn" id="btn-lobby-mute" title="Toggle Audio">🔊</button>
+        <button class="fn-icon-btn" id="btn-friends-drawer" title="Friends List"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="friend-badge" id="friend-req-badge">0</span></button>
+        <button class="fn-icon-btn" id="btn-lobby-mic" title="Voice Chat Mic (B)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></button>
+        <button class="fn-icon-btn" id="btn-lobby-mute" title="Toggle Audio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg></button>
       </div>
     </div>
 
     <div class="fn-nameplate" id="fn-nameplate">
       <div class="fn-np-row">
-        <span style="color:#facc15;">♛</span>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="#facc15" style="vertical-align:-2px;"><path d="M2 18L4 7l5 4 3-6 3 6 5-4 2 11H2z"/></svg>
         <span id="lobby-player-name">NIGHTFORT_PLAYER</span>
       </div>
       <div class="fn-ready">Ready · Drag to rotate</div>
@@ -2254,7 +2448,7 @@
     <div class="fn-left-card" id="fn-left-card">
       <div class="fn-card-header">SEASON 1</div>
       <div class="fn-level-box">
-        <div class="fn-shield">★</div>
+        <div class="fn-shield"><svg viewBox="0 0 24 24" width="22" height="22" fill="#facc15"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
         <div class="fn-level-info">
           <div class="fn-level-title">LEVEL<span class="fn-level-num" id="lobby-level">1</span></div>
           <div class="fn-xp-text"><span id="lobby-xp">0</span> / 500 XP</div>
@@ -4052,6 +4246,8 @@
       let pfSyncQueued = false;
       let pfWarnedStats = false;
       let pfWarnedCurrency = false;
+      let pfStatsRateLimited = false;
+      let lastPfStatsAt = 0;
 
       async function syncPlayFabVirtualCurrency() {
         if (!playfabSessionTicket) return;
@@ -4090,6 +4286,44 @@
         }
       }
 
+      async function uploadPlayFabStats(useKeepalive = false) {
+        if (!playfabSessionTicket || pfStatsRateLimited) return;
+        const payload = {
+          Statistics: [
+            { StatisticName: 'BestScore', Value: Math.round(bestScore || 0) },
+            { StatisticName: 'Kills', Value: Math.round(careerStats.kills || 0) },
+            { StatisticName: 'Headshots', Value: Math.round(careerStats.headshots || 0) },
+            { StatisticName: 'BestWave', Value: Math.round(careerStats.bestWave || 1) },
+            { StatisticName: 'Wins', Value: Math.round(careerStats.wins || 0) },
+            { StatisticName: 'Nightbucks', Value: Math.round(careerStats.nightbucks || 0) }
+          ]
+        };
+        if (useKeepalive) {
+          try {
+            fetch(`https://${MULTIPLAYER_CONFIG.PLAYFAB_TITLE_ID}.playfabapi.com/Client/UpdatePlayerStatistics`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-Authorization': playfabSessionTicket },
+              body: JSON.stringify(payload),
+              keepalive: true
+            });
+          } catch (e) {}
+          return;
+        }
+        const stRes = await playfabPost('UpdatePlayerStatistics', payload);
+        if (stRes && stRes._error) {
+          if (stRes._code === 1609 || /1609|usage limit/i.test(stRes._error)) {
+            pfStatsRateLimited = true;
+          } else {
+            lastPlayFabError = stRes._error;
+            if (!pfWarnedStats) {
+              pfWarnedStats = true;
+              showToast(`PlayFab Stats error: ${stRes._error}`);
+            }
+          }
+        }
+      }
+      window.addEventListener('beforeunload', () => uploadPlayFabStats(true));
+
       async function syncPlayFabUserData() {
         if (!playfabSessionTicket) return;
         if (pfSyncInFlight) {
@@ -4111,23 +4345,7 @@
             });
             if (udRes && udRes._error) lastPlayFabError = udRes._error;
 
-            const stRes = await playfabPost('UpdatePlayerStatistics', {
-              Statistics: [
-                { StatisticName: 'BestScore', Value: Math.round(bestScore || 0) },
-                { StatisticName: 'Kills', Value: Math.round(careerStats.kills || 0) },
-                { StatisticName: 'Headshots', Value: Math.round(careerStats.headshots || 0) },
-                { StatisticName: 'BestWave', Value: Math.round(careerStats.bestWave || 1) },
-                { StatisticName: 'Wins', Value: Math.round(careerStats.wins || 0) },
-                { StatisticName: 'Nightbucks', Value: Math.round(careerStats.nightbucks || 0) }
-              ]
-            });
-            if (stRes && stRes._error) {
-              lastPlayFabError = stRes._error;
-              if (!pfWarnedStats) {
-                pfWarnedStats = true;
-                showToast(`PlayFab Stats error: ${stRes._error}`);
-              }
-            }
+            // UpdatePlayerStatistics now runs ONLY at match end and on tab close (see uploadPlayFabStats).
             await syncPlayFabVirtualCurrency();
           } while (pfSyncQueued && playfabSessionTicket);
         } finally {
@@ -4318,17 +4536,64 @@
         inp.blur();
       }
 
+      let micAnalyser = null;
+      let micAudioCtx = null;
+      let micMeterRaf = 0;
+
+      function stopMicMeter() {
+        if (micMeterRaf) cancelAnimationFrame(micMeterRaf);
+        micMeterRaf = 0;
+        const bar = document.getElementById('mic-level-bar');
+        if (bar) bar.style.height = '0%';
+        if (micAudioCtx) {
+          try { micAudioCtx.close(); } catch (e) {}
+          micAudioCtx = null;
+        }
+        micAnalyser = null;
+      }
+
+      function startMicMeter(stream) {
+        stopMicMeter();
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          micAudioCtx = new AC();
+          const src = micAudioCtx.createMediaStreamSource(stream);
+          micAnalyser = micAudioCtx.createAnalyser();
+          micAnalyser.fftSize = 256;
+          src.connect(micAnalyser);
+          const data = new Uint8Array(micAnalyser.frequencyBinCount);
+          const tick = () => {
+            if (!micActive || !micAnalyser) return;
+            micAnalyser.getByteTimeDomainData(data);
+            let sum = 0;
+            for (let i = 0; i < data.length; i++) {
+              const v = (data[i] - 128) / 128;
+              sum += v * v;
+            }
+            const rms = Math.sqrt(sum / data.length);
+            const pct = Math.min(100, Math.round(rms * 380));
+            const bar = document.getElementById('mic-level-bar');
+            if (bar) bar.style.height = pct + '%';
+            micMeterRaf = requestAnimationFrame(tick);
+          };
+          tick();
+        } catch (e) {}
+      }
+
       async function toggleVoiceMic() {
         const b1 = document.getElementById('btn-lobby-mic');
         const b2 = document.getElementById('btn-mic');
+        const b3 = document.getElementById('btn-chat-mic');
         if (micActive) {
           micActive = false;
+          stopMicMeter();
           if (micStream) {
             micStream.getTracks().forEach(t => t.stop());
             micStream = null;
           }
-          if (b1) { b1.textContent = '🎙️'; b1.style.borderColor = ''; }
-          if (b2) { b2.textContent = '🎙️'; b2.classList.remove('active'); }
+          if (b1) { b1.style.borderColor = ''; b1.classList.remove('active'); }
+          if (b2) { b2.style.borderColor = ''; b2.classList.remove('active'); }
+          if (b3) { b3.classList.remove('active'); }
           showToast('Voice Chat muted');
           return;
         }
@@ -4339,14 +4604,18 @@
           }
           micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           micActive = true;
-          if (b1) { b1.textContent = '🟢'; b1.style.borderColor = '#4ade80'; }
-          if (b2) { b2.textContent = '🟢'; b2.classList.add('active'); }
+          if (b1) { b1.style.borderColor = '#4ade80'; b1.classList.add('active'); }
+          if (b2) { b2.style.borderColor = '#4ade80'; b2.classList.add('active'); }
+          if (b3) { b3.classList.add('active'); }
+          startMicMeter(micStream);
           showToast('Voice Chat mic LIVE (B to mute)');
           appendChatMessage('', 'Voice chat mic enabled.', true);
         } catch (e) {
           showToast('Mic permission denied');
         }
       }
+      const _chatMicBtn = document.getElementById('btn-chat-mic');
+      if (_chatMicBtn) _chatMicBtn.addEventListener('click', toggleVoiceMic);
       try {
         bestScore = parseInt(localStorage.getItem('nightfort_best_score') || '0', 10) || 0;
         const saved = JSON.parse(localStorage.getItem('nightfort_stats') || 'null');
@@ -4566,6 +4835,7 @@
             if (!currentUser.friends.some(f => f.name.toLowerCase() === msg.from.toLowerCase())) {
               currentUser.friends.push({ name: msg.from, online: true, status: 'Online · Lobby' });
               persistAccount();
+              if (playfabSessionTicket) playfabPost('AddFriend', { FriendTitleDisplayName: msg.from });
             }
             showToast(`${msg.from} accepted your friend request!`);
             renderFriendsUI();
@@ -4721,8 +4991,8 @@
                 <div class="friend-status" style="color:#facc15;">Party · 1v1 Invite</div>
               </div>
               <div class="friend-actions">
-                <button class="mini-btn invite" data-pacc="${i}">✓</button>
-                <button class="mini-btn remove" data-pdec="${i}">✕</button>
+                <button class="mini-btn invite" data-pacc="${i}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
+                <button class="mini-btn remove" data-pdec="${i}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
               </div>
             </div>`).join('');
           piList.querySelectorAll('[data-pacc]').forEach(btn => {
@@ -4752,8 +5022,8 @@
                 <div class="friend-status" style="color:#facc15;">Wants to be friends</div>
               </div>
               <div class="friend-actions">
-                <button class="mini-btn invite" data-accept="${i}">✓</button>
-                <button class="mini-btn remove" data-decline="${i}">✕</button>
+                <button class="mini-btn invite" data-accept="${i}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button>
+                <button class="mini-btn remove" data-decline="${i}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
               </div>
             </div>
           `).join('');
@@ -4769,7 +5039,7 @@
               saveFriendReqs(remaining);
               persistAccount();
               playfabPost('AddFriend', { FriendTitleDisplayName: req.from });
-              broadcastLive({ type: 'friend_accept', from: currentUser.username, to: req.from });
+              sendPartySignal({ type: 'friend_accept', from: currentUser.username, to: req.from });
               showToast(`You & ${req.from} are now friends!`);
               renderFriendsUI();
             });
@@ -4798,7 +5068,7 @@
             </div>
             <div class="friend-actions">
               <button class="mini-btn invite" data-invite="${idx}">1v1</button>
-              <button class="mini-btn remove" data-remove="${idx}">✕</button>
+              <button class="mini-btn remove" data-remove="${idx}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
           </div>
         `).join('');
@@ -4808,7 +5078,9 @@
             if (!f || !currentUser) return;
             const roomId = 'nf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
             sendPartySignal({ type: 'party_invite', roomId, from: currentUser.username, to: f.name });
-            showToast(`Sent 1v1 party invite to ${f.name}!`);
+            showToast(photonChatConnected
+              ? `Sent live 1v1 invite to ${f.name}!`
+              : `Sent 1v1 invite to ${f.name} (same-browser tabs — Photon Chat offline)`);
           });
         });
         listEl.querySelectorAll('[data-remove]').forEach(btn => {
@@ -5711,7 +5983,7 @@
           state.score += pts;
 
           addKillFeed(
-            (isHead ? '✦ HEADSHOT ' : '') + `${enemy.def.label} +${pts}`,
+            (isHead ? 'HEADSHOT ' : '') + `${enemy.def.label} +${pts}`,
             isHead
           );
 
@@ -6630,6 +6902,7 @@
         }
         saveCareerStats();
         syncPlayFabUserData();
+        uploadPlayFabStats(false);
         renderLobbyUI();
         renderSkinsUI();
 
@@ -6661,6 +6934,7 @@
         careerStats.xp += state.kills * 35 + state.headshots * 25 + state.wave * 60;
         saveCareerStats();
         syncPlayFabUserData();
+        uploadPlayFabStats(false);
         renderLobbyUI();
         renderSkinsUI();
         if (earnedNB > 0) showToast(`+${earnedNB} Nightbucks earned!`);
@@ -6797,9 +7071,9 @@
       // UI Button Bindings
       function toggleMuteUI() {
         const m = AudioSys.toggleMute();
-        document.getElementById('btn-mute').textContent = m ? '🔇' : '🔊';
+        document.getElementById('btn-mute').innerHTML = m ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
         const lm = document.getElementById('btn-lobby-mute');
-        if (lm) lm.textContent = m ? '🔇' : '🔊';
+        if (lm) lm.innerHTML = m ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
       }
 
       const MODE_INFO = {
@@ -6891,35 +7165,18 @@
           showToast(`${name} is already on your list`);
           return;
         }
-        // Save pending friend request for other tabs / accounts
+        // Save pending friend request locally
         const reqs = loadFriendReqs();
         if (!reqs.some(r => r.from.toLowerCase() === currentUser.username.toLowerCase() && r.to.toLowerCase() === name.toLowerCase())) {
           reqs.push({ from: currentUser.username, to: name });
           saveFriendReqs(reqs);
         }
-        // Notify any open tab live
-        broadcastLive({ type: 'friend_req', from: currentUser.username, to: name });
-        // Attempt real PlayFab AddFriend when online and show actual errors
-        if (playfabSessionTicket) {
-          const pfRes = await playfabPost('AddFriend', { FriendTitleDisplayName: name });
-          if (pfRes && pfRes._error) {
-            showToast(`PlayFab: ${pfRes._error}`);
-            inp.value = '';
-            return;
-          }
-          if (pfRes && !pfRes._error) {
-            if (!currentUser.friends.some(f => f.name.toLowerCase() === name.toLowerCase())) {
-              currentUser.friends.push({ name, online: true, status: 'PlayFab Friend' });
-              persistAccount();
-              renderFriendsUI();
-            }
-            inp.value = '';
-            showToast(`Added ${name} on PlayFab!`);
-            return;
-          }
-        }
+        // Send live friend request over BOTH same-browser sync AND Photon Chat (works across private windows & devices!)
+        sendPartySignal({ type: 'friend_req', from: currentUser.username, to: name });
         inp.value = '';
-        showToast(`Friend request sent to ${name}!`);
+        showToast(photonChatConnected
+          ? `Friend request sent to ${name}!`
+          : `Friend request sent to ${name} (local tabs only until Photon Chat connects)`);
       }
       document.getElementById('btn-add-friend').addEventListener('click', addFriendFromInput);
       document.getElementById('friend-input').addEventListener('keydown', (e) => {
@@ -7123,8 +7380,8 @@
       });
       document.getElementById('btn-lobby-mute').addEventListener('click', () => {
         const m = AudioSys.toggleMute();
-        document.getElementById('btn-lobby-mute').textContent = m ? '🔇' : '🔊';
-        document.getElementById('btn-mute').textContent = m ? '🔇' : '🔊';
+        document.getElementById('btn-lobby-mute').innerHTML = m ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+        document.getElementById('btn-mute').innerHTML = m ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
       });
       document.getElementById('btn-start').addEventListener('click', startGame);
 
