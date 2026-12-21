@@ -3572,6 +3572,29 @@
         }
       }
 
+      let lastSyncedNB = null;
+
+      async function syncPlayFabVirtualCurrency() {
+        if (!playfabSessionTicket) return;
+        const target = Math.max(0, Math.round(careerStats.nightbucks || 0));
+        if (lastSyncedNB === null) {
+          const inv = await playfabPost('GetUserInventory', {});
+          if (inv && !inv._error && inv.VirtualCurrency && typeof inv.VirtualCurrency.NB === 'number') {
+            lastSyncedNB = inv.VirtualCurrency.NB;
+          } else {
+            return; // NB currency not created in PlayFab yet
+          }
+        }
+        const delta = target - lastSyncedNB;
+        if (delta > 0) {
+          const r = await playfabPost('AddUserVirtualCurrency', { VirtualCurrency: 'NB', Amount: delta });
+          if (r && !r._error && typeof r.Balance === 'number') lastSyncedNB = r.Balance;
+        } else if (delta < 0) {
+          const r = await playfabPost('SubtractUserVirtualCurrency', { VirtualCurrency: 'NB', Amount: Math.abs(delta) });
+          if (r && !r._error && typeof r.Balance === 'number') lastSyncedNB = r.Balance;
+        }
+      }
+
       async function syncPlayFabUserData() {
         if (!playfabSessionTicket) return;
         await playfabPost('UpdateUserData', {
@@ -3593,6 +3616,7 @@
             { StatisticName: 'Nightbucks', Value: careerStats.nightbucks || 250 }
           ]
         });
+        await syncPlayFabVirtualCurrency();
       }
 
       // Request a signed Photon Custom Authentication token from PlayFab
@@ -3644,6 +3668,25 @@
             if (data.Data.stats) careerStats = { ...careerStats, ...JSON.parse(data.Data.stats.Value) };
             if (data.Data.bestScore) bestScore = parseInt(data.Data.bestScore.Value, 10) || bestScore;
           } catch (e) {}
+        }
+        // Load Nightbucks directly from PlayFab Virtual Currency (NB) if configured
+        const inv = await playfabPost('GetUserInventory', {});
+        if (inv && !inv._error && inv.VirtualCurrency && typeof inv.VirtualCurrency.NB === 'number') {
+          lastSyncedNB = inv.VirtualCurrency.NB;
+          careerStats.nightbucks = inv.VirtualCurrency.NB;
+        }
+        // Load player statistics directly from PlayFab Statistics tab
+        const stRes = await playfabPost('GetPlayerStatistics', {
+          StatisticNames: ['BestScore', 'Kills', 'Headshots', 'BestWave', 'Wins', 'Nightbucks']
+        });
+        if (stRes && !stRes._error && Array.isArray(stRes.Statistics)) {
+          stRes.Statistics.forEach(s => {
+            if (s.StatisticName === 'BestScore') bestScore = Math.max(bestScore, s.Value || 0);
+            if (s.StatisticName === 'Kills') careerStats.kills = Math.max(careerStats.kills || 0, s.Value || 0);
+            if (s.StatisticName === 'Headshots') careerStats.headshots = Math.max(careerStats.headshots || 0, s.Value || 0);
+            if (s.StatisticName === 'BestWave') careerStats.bestWave = Math.max(careerStats.bestWave || 1, s.Value || 1);
+            if (s.StatisticName === 'Wins') careerStats.wins = Math.max(careerStats.wins || 0, s.Value || 0);
+          });
         }
         await loadPlayFabFriends();
         renderLobbyUI();
@@ -3704,6 +3747,7 @@
           photonChatClient.connectToRegionFrontEnd(MULTIPLAYER_CONFIG.PHOTON_REGION || 'au');
         } catch (e) {
           photonChatConnected = false;
+        lastSyncedNB = null;
         }
       }
 
