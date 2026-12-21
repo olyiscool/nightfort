@@ -6977,29 +6977,40 @@
         elAuthErr.textContent = '';
 
         if (authMode === 'guest') {
-          const gName = rawUser.length >= 3 ? rawUser : `Guest_${Math.floor(100 + Math.random() * 899)}`;
+          const cleanBase = rawUser.replace(/[^a-zA-Z0-9_]/g, '').slice(0, 14) || 'Guest';
+          let gName = cleanBase + String(Math.floor(10 + Math.random() * 90));
           currentUser = { username: gName, isGuest: true, friends: (currentUser && currentUser.friends) || [] };
+          const customId = 'nf_guest_' + gName.toLowerCase() + '_' + Date.now().toString(36) + Math.floor(Math.random() * 900 + 100);
           const pfGuest = await playfabPost('LoginWithCustomID', {
             TitleId: MULTIPLAYER_CONFIG.PLAYFAB_TITLE_ID,
-            CustomId: 'nf_guest_' + gName.toLowerCase(),
+            CustomId: customId,
             CreateAccount: true
           });
           if (pfGuest && !pfGuest._error && pfGuest.SessionTicket) {
             lastPlayFabError = '';
             playfabSessionTicket = pfGuest.SessionTicket;
             playfabId = pfGuest.PlayFabId;
-            await playfabPost('UpdateUserTitleDisplayName', { DisplayName: gName });
+            let dnRes = await playfabPost('UpdateUserTitleDisplayName', { DisplayName: gName });
+            if (dnRes && dnRes._error) {
+              // Retry once with a fresh 2-digit suffix if DisplayName is already taken
+              gName = cleanBase + String(Math.floor(10 + Math.random() * 90));
+              currentUser.username = gName;
+              dnRes = await playfabPost('UpdateUserTitleDisplayName', { DisplayName: gName });
+            }
             await syncPlayFabUserData();
             await loadPlayFabUserData();
+            connectPhotonChat();
             updateBackendDot();
           } else if (pfGuest && pfGuest._error) {
             lastPlayFabError = pfGuest._error;
+            elAuthErr.textContent = pfGuest._error;
+            updateBackendDot();
           }
           persistAccount();
           applyUserToLobby();
           renderSkinsUI();
           elAuth.classList.add('hidden');
-          showToast(playfabSessionTicket ? `Cloud Guest: ${gName}` : `PlayFab Error: ${lastPlayFabError || 'Unknown'}`);
+          showToast(playfabSessionTicket ? `Online Guest: ${gName}` : `PlayFab Error: ${lastPlayFabError || 'Unknown'}`);
           return;
         }
 
