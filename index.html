@@ -235,6 +235,7 @@
     }
 
     .fn-topbar {
+      z-index: 60;
       position: absolute;
       top: 0;
       left: 0;
@@ -243,13 +244,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 22px;
+      padding: 0 14px;
+      gap: 10px;
       background: linear-gradient(180deg, rgba(6, 12, 28, 0.88) 0%, rgba(10, 20, 44, 0.55) 100%);
       border-bottom: 1px solid rgba(148, 197, 255, 0.14);
     }
 
     .fn-logo {
-      font-size: clamp(22px, 3vw, 30px);
+      font-size: clamp(18px, 2.4vw, 28px);
       font-weight: 900;
       letter-spacing: 0.04em;
       font-style: italic;
@@ -269,10 +271,10 @@
 
     .fn-tab {
       border: none;
-      padding: 8px 16px;
+      padding: 7px 11px;
       background: rgba(15, 23, 42, 0.76);
       color: #f1f5f9;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       letter-spacing: 0.09em;
       text-transform: uppercase;
@@ -295,14 +297,11 @@
     }
 
     /* Classic Season 1 Item Shop Layout */
-    #panel-shop {
-      width: min(780px, 84vw);
-      max-height: calc(100vh - 110px);
-      overflow-y: auto;
-      padding: 0;
-      background: transparent;
-      border: none;
-      box-shadow: none;
+    #panel-shop .shop-card.tall {
+      min-height: 410px;
+    }
+    @media (max-width: 760px) {
+      #panel-shop .shop-card.tall { min-height: 220px; }
     }
     .shop-topbar {
       display: flex;
@@ -373,10 +372,25 @@
       border: 2px solid rgba(255,255,255,0.28);
       position: relative;
     }
-    .shop-card.tall .shop-figure {
-      width: 112px;
-      height: 180px;
-      border-radius: 14px 14px 6px 6px;
+    .shop-figure-svg {
+      width: 118px;
+      height: 168px;
+      filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.5));
+      transition: transform 0.2s ease;
+    }
+    .shop-card.tall .shop-figure-svg {
+      width: 196px;
+      height: 280px;
+    }
+    .shop-card:hover .shop-figure-svg {
+      transform: translateY(-4px) scale(1.04);
+    }
+    .skin-thumb-svg {
+      width: 58px;
+      height: 82px;
+      margin: 0 auto 4px;
+      display: block;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
     }
     .shop-figure::before {
       content: '';
@@ -419,6 +433,35 @@
       font-size: 14px;
       font-weight: 900;
       color: #f8fafc;
+    }
+    .shop-price-bar.is-owned {
+      justify-content: space-between;
+      padding: 5px 10px;
+    }
+    .shop-owned-txt {
+      color: #4ade80;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .shop-return-btn {
+      border: 1px solid rgba(248, 113, 113, 0.55);
+      background: rgba(127, 29, 29, 0.55);
+      color: #fecaca;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .shop-return-btn:hover {
+      background: #dc2626;
+      color: #fff;
+      border-color: #fca5a5;
     }
     .shop-note {
       margin-top: 10px;
@@ -669,32 +712,41 @@
 
     /* Sub-tab drawer panel (Loadout / Challenges / Settings) */
     .fn-subpanel {
-      position: absolute;
-      top: 84px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(560px, calc(100vw - 36px));
-      background: rgba(12, 22, 46, 0.92);
-      border: 1.5px solid rgba(148, 197, 255, 0.3);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
-      padding: 20px 22px;
+      position: fixed;
+      top: 58px;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      height: calc(100vh - 58px);
+      overflow-y: auto;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(37, 99, 235, 0.28) 0%, transparent 58%),
+        linear-gradient(180deg, #0d1d3f 0%, #0b1834 55%, #070f22 100%);
+      padding: 32px 28px 48px;
       text-align: left;
-      z-index: 42;
+      z-index: 48;
+      box-sizing: border-box;
     }
     .fn-subpanel.hidden { display: none; }
+    .fn-page-inner {
+      max-width: 1120px;
+      width: 100%;
+      margin: 0 auto;
+    }
     .fn-subpanel h2 {
-      font-size: 18px;
+      font-size: 22px;
       font-weight: 900;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: #facc15;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
 
     .fn-weapon-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
     }
     .fn-wcard {
       background: rgba(30, 50, 92, 0.65);
@@ -2179,7 +2231,7 @@
     </div>
 
     <!-- Sub-panels for Loadout / Challenges / Controls tabs -->
-    <div class="fn-subpanel hidden" id="panel-loadout">
+    <div class="fn-subpanel hidden" id="panel-loadout"><div class="fn-page-inner">
       <h2>Starting Loadout</h2>
       <div class="fn-weapon-grid">
         <button class="fn-wcard active" data-wslot="0">
@@ -2205,9 +2257,9 @@
       </div>
       <h2 style="margin-top:16px;margin-bottom:8px;">Skins Locker <span style="font-size:12px;color:#38bdf8;float:right;">N <span id="locker-nb">0</span></span></h2>
       <div class="skin-grid" id="skin-grid"></div>
-    </div>
+    </div></div>
 
-    <div class="fn-subpanel hidden" id="panel-shop">
+    <div class="fn-subpanel hidden" id="panel-shop"><div class="fn-page-inner">
       <div class="shop-topbar">
         <span>ITEM SHOP · COSMETICS</span>
         <span style="display:flex;align-items:center;gap:10px;">
@@ -2217,9 +2269,9 @@
       </div>
       <div class="shop-layout" id="shop-grid"></div>
       <div class="shop-note"><strong>Note:</strong> These items are cosmetic only and have no gameplay impact.</div>
-    </div>
+    </div></div>
 
-    <div class="fn-subpanel hidden" id="panel-challenges">
+    <div class="fn-subpanel hidden" id="panel-challenges"><div class="fn-page-inner">
       <h2>Career &amp; Challenges</h2>
       <div class="stats-row" style="margin:0 0 14px;">
         <div class="stat-box"><div class="sv" id="stat-kills">0</div><div class="sl">Elims</div></div>
@@ -2227,9 +2279,9 @@
         <div class="stat-box"><div class="sv" id="stat-wave">1</div><div class="sl">Best Wave</div></div>
       </div>
       <div class="fn-challenges-list" id="panel-challenges-list" style="padding:0;"></div>
-    </div>
+    </div></div>
 
-    <div class="fn-subpanel hidden" id="panel-settings">
+    <div class="fn-subpanel hidden" id="panel-settings"><div class="fn-page-inner">
       <h2>Controls &amp; Settings</h2>
       <div class="controls-grid" style="margin-top:0;border-top:none;padding-top:0;">
         <div class="ctrl-item"><span>Move</span><kbd>WASD</kbd></div>
@@ -2245,7 +2297,7 @@
         <span>Backend: <strong id="mp-status-settings" style="color:#38bdf8;">Local Saved</strong></span>
         <button class="mini-btn remove" id="btn-logout">SWITCH ACCOUNT / LOG OUT</button>
       </div>
-    </div>
+    </div></div>
 
     <!-- Bottom-right Mode & PLAY -->
     <div class="fn-play-area">
@@ -3651,7 +3703,7 @@
         { id: 'emerald',  name: 'Emerald Viper', price: 600, rarity: 'epic',     sub: 'Epic Outfit',        armor: 0x064e3b, plate: 0x022c22, trim: 0x10b981, visor: 0x4ade80, suit: 0x1f2937, swatch: 'linear-gradient(135deg,#10b981,#064e3b)' }
       ];
 
-      function purchaseOrEquipSkin(skinId) {
+      async function purchaseOrEquipSkin(skinId) {
         const sk = SKINS.find(x => x.id === skinId);
         if (!sk) return;
         if (!unlockedSkins.includes(sk.id)) {
@@ -3659,9 +3711,24 @@
             showToast(`Need N ${sk.price - (careerStats.nightbucks || 0)} more Nightbucks!`);
             return;
           }
-          careerStats.nightbucks -= sk.price;
+          // Try atomic PlayFab Catalog PurchaseItem so the skin goes straight into PlayFab Inventory
+          let boughtInPlayFab = false;
+          if (playfabSessionTicket && sk.price > 0) {
+            const pRes = await playfabPost('PurchaseItem', {
+              ItemId: 'skin_' + sk.id,
+              VirtualCurrency: 'NB',
+              Price: sk.price
+            });
+            if (pRes && !pRes._error) {
+              boughtInPlayFab = true;
+              if (typeof lastSyncedNB === 'number') {
+                lastSyncedNB = Math.max(0, lastSyncedNB - sk.price);
+              }
+            }
+          }
+          careerStats.nightbucks = Math.max(0, (careerStats.nightbucks || 0) - sk.price);
           unlockedSkins.push(sk.id);
-          showToast(`Unlocked ${sk.name}!`);
+          showToast(boughtInPlayFab ? `Unlocked ${sk.name} (Saved to PlayFab Inventory)!` : `Unlocked ${sk.name}!`);
           AudioSys.pickup(true);
         } else {
           showToast(`Equipped ${sk.name}`);
@@ -3673,6 +3740,147 @@
         renderLobbyUI();
         renderSkinsUI();
         renderShopUI();
+      }
+
+      function returnSkin(skinId) {
+        const sk = SKINS.find(x => x.id === skinId);
+        if (!sk || sk.price <= 0 || !unlockedSkins.includes(sk.id)) return;
+        unlockedSkins = unlockedSkins.filter(id => id !== sk.id);
+        careerStats.nightbucks = (careerStats.nightbucks || 0) + sk.price;
+        if (selectedSkinId === sk.id) {
+          applySkinToPlayer('vanguard');
+        }
+        saveCareerStats();
+        syncPlayFabUserData();
+        renderLobbyUI();
+        renderSkinsUI();
+        renderShopUI();
+        showToast(`Returned ${sk.name} (+N ${sk.price})`);
+        AudioSys.weaponSwap();
+      }
+
+      function hex6(n) {
+        return '#' + Number(n).toString(16).padStart(6, '0');
+      }
+
+      function renderSkinAvatarSvg(sk, cls = 'shop-figure-svg') {
+        const armor = hex6(sk.armor);
+        const plate = hex6(sk.plate);
+        const trim  = hex6(sk.trim);
+        const visor = hex6(sk.visor);
+        const suit  = hex6(sk.suit);
+        const gid = 'vg_' + sk.id + '_' + (cls === 'skin-thumb-svg' ? 'l' : 's');
+
+        let headSvg = '';
+        let chestDetail = '';
+
+        if (sk.id === 'vanguard') {
+          // Human tactical soldier with hair, goggles & headset
+          headSvg = `
+            <rect x="61" y="52" width="18" height="12" rx="3" fill="#e8be9e"/>
+            <path d="M47 36 c0 -14 46 -14 46 0 v13 c0 9 -8 15 -23 15 s-23 -6 -23 -15 z" fill="#f1c7a5" stroke="#020617" stroke-width="1.6"/>
+            <path d="M45 34 c0 -18 50 -20 50 0 l-2 -4 c-6 -8 -40 -8 -46 0 z" fill="#4b3621" stroke="#020617" stroke-width="1.4"/>
+            <rect x="46" y="25" width="48" height="9" rx="4" fill="${plate}" stroke="${trim}" stroke-width="1.2"/>
+            <rect x="52" y="26" width="16" height="7" rx="3" fill="${visor}"/>
+            <rect x="72" y="26" width="16" height="7" rx="3" fill="${visor}"/>
+            <circle cx="60" cy="43" r="2.2" fill="#0f172a"/>
+            <circle cx="80" cy="43" r="2.2" fill="#0f172a"/>
+            <path d="M64 52 q6 3 12 0" fill="none" stroke="#8c5a3c" stroke-width="1.6" stroke-linecap="round"/>
+            <rect x="41" y="34" width="6" height="14" rx="2.5" fill="${plate}" stroke="${trim}" stroke-width="1"/>
+            <rect x="93" y="34" width="6" height="14" rx="2.5" fill="${plate}" stroke="${trim}" stroke-width="1"/>
+            <path d="M43 46 q10 8 20 6" fill="none" stroke="#0f172a" stroke-width="2"/>`;
+          chestDetail = `
+            <rect x="53" y="74" width="11" height="15" rx="2" fill="${armor}" stroke="${trim}" stroke-width="1.2"/>
+            <rect x="76" y="74" width="11" height="15" rx="2" fill="${armor}" stroke="${trim}" stroke-width="1.2"/>
+            <rect x="66" y="78" width="8" height="10" rx="1.5" fill="${trim}"/>`;
+        } else if (sk.id === 'neon') {
+          // Cyber robot unit with full metallic helmet & glowing visor
+          headSvg = `
+            <rect x="61" y="52" width="18" height="12" rx="3" fill="${plate}"/>
+            <path d="M44 36 c0 -18 52 -18 52 0 v16 c0 6 -6 10 -12 10 h-28 c-6 0 -12 -4 -12 -10 z" fill="${armor}" stroke="#020617" stroke-width="1.8"/>
+            <rect x="65" y="17" width="10" height="14" rx="3" fill="${trim}"/>
+            <rect x="38" y="33" width="7" height="18" rx="3" fill="${plate}" stroke="${trim}" stroke-width="1.3"/>
+            <rect x="95" y="33" width="7" height="18" rx="3" fill="${plate}" stroke="${trim}" stroke-width="1.3"/>
+            <rect x="49" y="34" width="42" height="15" rx="6" fill="url(#${gid})" stroke="${trim}" stroke-width="1.5"/>
+            <rect x="52" y="37" width="36" height="9" rx="4" fill="${visor}"/>
+            <path d="M56 39 h14 l-4 5 h-10 z" fill="rgba(255,255,255,0.6)"/>`;
+          chestDetail = `
+            <polygon points="70,74 82,86 70,98 58,86" fill="${trim}"/>
+            <polygon points="70,79 77,86 70,93 63,86" fill="${visor}"/>`;
+        } else if (sk.id === 'shadow') {
+          // Stealth ninja with hood, face mask, scarf & glowing crimson eyes
+          headSvg = `
+            <path d="M40 58 c0 -32 10 -44 30 -44 s30 12 30 44 l-8 8 h-44 z" fill="${armor}" stroke="#020617" stroke-width="1.8"/>
+            <rect x="49" y="34" width="42" height="14" rx="6" fill="#09090b"/>
+            <polygon points="53,39 64,41 62,45 53,43" fill="${visor}"/>
+            <polygon points="87,39 76,41 78,45 87,43" fill="${visor}"/>
+            <path d="M46 47 h48 l-4 18 h-40 z" fill="${plate}" stroke="${trim}" stroke-width="1.4"/>
+            <path d="M43 60 q27 9 54 0 l-4 10 q-23 7 -46 0 z" fill="${trim}"/>`;
+          chestDetail = `
+            <line x1="45" y1="68" x2="94" y2="108" stroke="${trim}" stroke-width="5"/>
+            <line x1="95" y1="68" x2="46" y2="108" stroke="${trim}" stroke-width="5"/>
+            <circle cx="70" cy="88" r="7" fill="${plate}" stroke="${visor}" stroke-width="1.6"/>`;
+        } else if (sk.id === 'solar') {
+          // Human desert aviator / raider with sunglasses, hair & scarf
+          headSvg = `
+            <rect x="61" y="52" width="18" height="12" rx="3" fill="#dfa983"/>
+            <path d="M47 36 c0 -14 46 -14 46 0 v13 c0 9 -8 15 -23 15 s-23 -6 -23 -15 z" fill="#eab690" stroke="#020617" stroke-width="1.6"/>
+            <path d="M44 33 c2 -19 42 -22 52 -4 c-6 -4 -14 -7 -24 -6 c-10 1 -18 5 -28 10 z" fill="#1e293b" stroke="#020617" stroke-width="1.3"/>
+            <path d="M49 36 h19 v9 c0 4 -4 6 -9.5 6 s-9.5 -2 -9.5 -6 z" fill="#0f172a" stroke="${trim}" stroke-width="1.6"/>
+            <path d="M72 36 h19 v9 c0 4 -4 6 -9.5 6 s-9.5 -2 -9.5 -6 z" fill="#0f172a" stroke="${trim}" stroke-width="1.6"/>
+            <rect x="68" y="38" width="4" height="3" fill="${trim}"/>
+            <path d="M53 39 h7 l-3 6 h-4 z" fill="${visor}" opacity="0.7"/>
+            <path d="M76 39 h7 l-3 6 h-4 z" fill="${visor}" opacity="0.7"/>
+            <path d="M62 53 q8 4 16 -1" fill="none" stroke="#854d0e" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M44 60 q26 10 52 0 l-2 11 q-24 8 -48 0 z" fill="${trim}"/>`;
+          chestDetail = `
+            <path d="M56 72 l14 20 l14 -20" fill="none" stroke="${trim}" stroke-width="3.5"/>
+            <rect x="64" y="92" width="12" height="10" rx="2" fill="${visor}"/>`;
+        } else {
+          // Emerald Viper: hooded forest ranger with bandana & targeting monocle
+          headSvg = `
+            <path d="M36 62 c0 -34 14 -48 34 -48 s34 14 34 48 l-10 8 h-48 z" fill="${armor}" stroke="${trim}" stroke-width="1.6"/>
+            <path d="M47 36 c0 -12 46 -12 46 0 v13 c0 8 -8 13 -23 13 s-23 -5 -23 -13 z" fill="#c99b7c"/>
+            <path d="M46 46 h48 l-4 17 h-40 z" fill="${plate}" stroke="${trim}" stroke-width="1.4"/>
+            <circle cx="60" cy="40" r="2.4" fill="#0f172a"/>
+            <rect x="72" y="35" width="16" height="11" rx="4" fill="#022c22" stroke="${visor}" stroke-width="1.8"/>
+            <circle cx="80" cy="40.5" r="3.4" fill="${visor}"/>`;
+          chestDetail = `
+            <path d="M42 64 q28 16 56 0 l6 40 h-68 z" fill="${armor}" stroke="${trim}" stroke-width="1.4" opacity="0.88"/>
+            <polygon points="70,74 79,88 70,96 61,88" fill="${trim}"/>
+            <circle cx="70" cy="86" r="3" fill="${visor}"/>`;
+        }
+
+        return `
+          <svg class="${cls}" viewBox="0 0 140 210" xmlns="http://www.w3.org/2000/svg" aria-label="${sk.name} Outfit">
+            <defs>
+              <radialGradient id="${gid}" cx="50%" cy="50%" r="60%">
+                <stop offset="0%" stop-color="${visor}" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="${trim}" stop-opacity="0.15"/>
+              </radialGradient>
+            </defs>
+            <ellipse cx="70" cy="198" rx="38" ry="8" fill="rgba(0,0,0,0.42)"/>
+            <path d="M44 176 h19 l2 18 h-24 z" fill="${plate}" stroke="#020617" stroke-width="1.5"/>
+            <path d="M77 176 h19 l3 18 h-24 z" fill="${plate}" stroke="#020617" stroke-width="1.5"/>
+            <rect x="42" y="188" width="22" height="4" fill="${trim}"/>
+            <rect x="76" y="188" width="22" height="4" fill="${trim}"/>
+            <rect x="45" y="126" width="20" height="52" rx="4" fill="${suit}" stroke="#020617" stroke-width="1.5"/>
+            <rect x="75" y="126" width="20" height="52" rx="4" fill="${suit}" stroke="#020617" stroke-width="1.5"/>
+            <rect x="44" y="148" width="22" height="14" rx="4" fill="${armor}" stroke="${trim}" stroke-width="1.6"/>
+            <rect x="74" y="148" width="22" height="14" rx="4" fill="${armor}" stroke="${trim}" stroke-width="1.6"/>
+            <rect x="20" y="72" width="18" height="48" rx="7" transform="rotate(8 29 96)" fill="${suit}" stroke="#020617" stroke-width="1.5"/>
+            <rect x="102" y="72" width="18" height="48" rx="7" transform="rotate(-8 111 96)" fill="${suit}" stroke="#020617" stroke-width="1.5"/>
+            <rect x="16" y="106" width="16" height="22" rx="5" transform="rotate(6 24 117)" fill="${plate}" stroke="${trim}" stroke-width="1.4"/>
+            <rect x="108" y="106" width="16" height="22" rx="5" transform="rotate(-6 116 117)" fill="${plate}" stroke="${trim}" stroke-width="1.4"/>
+            <path d="M40 62 h60 l-5 66 h-50 z" fill="${armor}" stroke="#020617" stroke-width="1.8"/>
+            <path d="M46 67 h48 l-4 40 h-40 z" fill="${plate}" stroke="${trim}" stroke-width="1.6"/>
+            ${chestDetail}
+            <path d="M24 62 q12 -10 24 -2 v20 h-22 z" fill="${armor}" stroke="${trim}" stroke-width="1.6"/>
+            <path d="M116 62 q-12 -10 -24 -2 v20 h22 z" fill="${armor}" stroke="${trim}" stroke-width="1.6"/>
+            <rect x="42" y="114" width="56" height="12" rx="2" fill="${plate}" stroke="#020617" stroke-width="1.5"/>
+            <rect x="62" y="115" width="16" height="10" rx="2" fill="${trim}"/>
+            ${headSvg}
+          </svg>`;
       }
 
       function renderShopUI() {
@@ -3690,24 +3898,29 @@
         const cardHtml = (sk, tall) => {
           if (!sk) return '';
           const owned = unlockedSkins.includes(sk.id);
-          const eq = selectedSkinId === sk.id;
-          const priceTxt = eq ? 'EQUIPPED' : (owned ? 'OWNED' : `<span class="fn-coin" style="width:16px;height:16px;font-size:10px;">N</span> ${sk.price.toLocaleString()}`);
+          const barHtml = owned
+            ? `<div class="shop-price-bar is-owned">
+                 <span class="shop-owned-txt">OWNED</span>
+                 <button type="button" class="shop-return-btn" data-return-skin="${sk.id}">RETURN</button>
+               </div>`
+            : `<div class="shop-price-bar"><span class="fn-coin" style="width:16px;height:16px;font-size:10px;">N</span> ${sk.price.toLocaleString()}</div>`;
           return `
-            <button class="shop-card rarity-${sk.rarity} ${tall ? 'tall' : ''}" data-shop-skin="${sk.id}">
+            <div class="shop-card rarity-${sk.rarity} ${tall ? 'tall' : ''}" role="button" tabindex="0" data-shop-skin="${sk.id}">
               <div class="shop-art">
-                <div class="shop-figure" style="background:${sk.swatch};"></div>
+                ${renderSkinAvatarSvg(sk, 'shop-figure-svg')}
               </div>
               <div class="shop-card-info">
                 <div class="shop-card-name">${sk.name}</div>
                 <div class="shop-card-sub">${sk.sub}</div>
-                <div class="shop-price-bar">${priceTxt}</div>
+                ${barHtml}
               </div>
-            </button>`;
+            </div>`;
         };
         const sNeon = SKINS.find(s => s.id === 'neon');
         const sShadow = SKINS.find(s => s.id === 'shadow');
         const sSolar = SKINS.find(s => s.id === 'solar');
         const sEmerald = SKINS.find(s => s.id === 'emerald');
+        grid.style.gridTemplateColumns = '';
         grid.innerHTML = `
           <div class="shop-stack">
             ${cardHtml(sNeon, false)}
@@ -3716,8 +3929,14 @@
           ${cardHtml(sSolar, true)}
           ${cardHtml(sEmerald, true)}
         `;
-        grid.querySelectorAll('[data-shop-skin]').forEach(btn => {
-          btn.addEventListener('click', () => purchaseOrEquipSkin(btn.dataset.shopSkin));
+        grid.querySelectorAll('[data-shop-skin]').forEach(card => {
+          card.addEventListener('click', () => purchaseOrEquipSkin(card.dataset.shopSkin));
+        });
+        grid.querySelectorAll('[data-return-skin]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            returnSkin(btn.dataset.returnSkin);
+          });
         });
       }
 
@@ -3743,7 +3962,7 @@
           const label = eq ? 'EQUIPPED' : (owned ? 'OWNED · EQUIP' : `N ${sk.price}`);
           return `
             <button class="skin-card ${eq ? 'equipped' : ''}" data-skin="${sk.id}">
-              <div class="skin-swatch" style="background:${sk.swatch}"></div>
+              ${renderSkinAvatarSvg(sk, "skin-thumb-svg")}
               <div>
                 <div class="skin-name">${sk.name}</div>
                 <div class="skin-price ${owned ? 'owned' : ''}">${label}</div>
@@ -3790,6 +4009,10 @@
       }
 
       let lastSyncedNB = null;
+      let pfSyncInFlight = false;
+      let pfSyncQueued = false;
+      let pfWarnedStats = false;
+      let pfWarnedCurrency = false;
 
       async function syncPlayFabVirtualCurrency() {
         if (!playfabSessionTicket) return;
@@ -3805,35 +4028,73 @@
         const delta = target - lastSyncedNB;
         if (delta > 0) {
           const r = await playfabPost('AddUserVirtualCurrency', { VirtualCurrency: 'NB', Amount: delta });
-          if (r && !r._error && typeof r.Balance === 'number') lastSyncedNB = r.Balance;
+          if (r && !r._error && typeof r.Balance === 'number') {
+            lastSyncedNB = r.Balance;
+          } else if (r && r._error) {
+            lastPlayFabError = r._error;
+            if (!pfWarnedCurrency) {
+              pfWarnedCurrency = true;
+              showToast(`PlayFab NB sync error: ${r._error}`);
+            }
+          }
         } else if (delta < 0) {
           const r = await playfabPost('SubtractUserVirtualCurrency', { VirtualCurrency: 'NB', Amount: Math.abs(delta) });
-          if (r && !r._error && typeof r.Balance === 'number') lastSyncedNB = r.Balance;
+          if (r && !r._error && typeof r.Balance === 'number') {
+            lastSyncedNB = r.Balance;
+          } else if (r && r._error) {
+            lastPlayFabError = r._error;
+            if (!pfWarnedCurrency) {
+              pfWarnedCurrency = true;
+              showToast(`PlayFab NB sync error: ${r._error}`);
+            }
+          }
         }
       }
 
       async function syncPlayFabUserData() {
         if (!playfabSessionTicket) return;
-        await playfabPost('UpdateUserData', {
-          Data: {
-            nightbucks: String(careerStats.nightbucks || 0),
-            selectedSkin: selectedSkinId,
-            unlockedSkins: JSON.stringify(unlockedSkins),
-            stats: JSON.stringify(careerStats),
-            bestScore: String(bestScore)
-          }
-        });
-        await playfabPost('UpdatePlayerStatistics', {
-          Statistics: [
-            { StatisticName: 'BestScore', Value: bestScore },
-            { StatisticName: 'Kills', Value: careerStats.kills || 0 },
-            { StatisticName: 'Headshots', Value: careerStats.headshots || 0 },
-            { StatisticName: 'BestWave', Value: careerStats.bestWave || 1 },
-            { StatisticName: 'Wins', Value: careerStats.wins || 0 },
-            { StatisticName: 'Nightbucks', Value: careerStats.nightbucks || 250 }
-          ]
-        });
-        await syncPlayFabVirtualCurrency();
+        if (pfSyncInFlight) {
+          pfSyncQueued = true;
+          return;
+        }
+        pfSyncInFlight = true;
+        try {
+          do {
+            pfSyncQueued = false;
+            const udRes = await playfabPost('UpdateUserData', {
+              Data: {
+                nightbucks: String(careerStats.nightbucks || 0),
+                selectedSkin: selectedSkinId,
+                unlockedSkins: JSON.stringify(unlockedSkins),
+                stats: JSON.stringify(careerStats),
+                bestScore: String(bestScore)
+              }
+            });
+            if (udRes && udRes._error) lastPlayFabError = udRes._error;
+
+            const stRes = await playfabPost('UpdatePlayerStatistics', {
+              Statistics: [
+                { StatisticName: 'BestScore', Value: Math.round(bestScore || 0) },
+                { StatisticName: 'Kills', Value: Math.round(careerStats.kills || 0) },
+                { StatisticName: 'Headshots', Value: Math.round(careerStats.headshots || 0) },
+                { StatisticName: 'BestWave', Value: Math.round(careerStats.bestWave || 1) },
+                { StatisticName: 'Wins', Value: Math.round(careerStats.wins || 0) },
+                { StatisticName: 'Nightbucks', Value: Math.round(careerStats.nightbucks || 0) }
+              ]
+            });
+            if (stRes && stRes._error) {
+              lastPlayFabError = stRes._error;
+              if (!pfWarnedStats) {
+                pfWarnedStats = true;
+                showToast(`PlayFab Stats error: ${stRes._error}`);
+              }
+            }
+            await syncPlayFabVirtualCurrency();
+          } while (pfSyncQueued && playfabSessionTicket);
+        } finally {
+          pfSyncInFlight = false;
+          updateBackendDot();
+        }
       }
 
       // Request a signed Photon Custom Authentication token from PlayFab
@@ -3886,11 +4147,24 @@
             if (data.Data.bestScore) bestScore = parseInt(data.Data.bestScore.Value, 10) || bestScore;
           } catch (e) {}
         }
-        // Load Nightbucks directly from PlayFab Virtual Currency (NB) if configured
+        // Load Nightbucks & owned skins directly from PlayFab Inventory
         const inv = await playfabPost('GetUserInventory', {});
-        if (inv && !inv._error && inv.VirtualCurrency && typeof inv.VirtualCurrency.NB === 'number') {
-          lastSyncedNB = inv.VirtualCurrency.NB;
-          careerStats.nightbucks = inv.VirtualCurrency.NB;
+        if (inv && !inv._error) {
+          if (inv.VirtualCurrency && typeof inv.VirtualCurrency.NB === 'number') {
+            lastSyncedNB = inv.VirtualCurrency.NB;
+            careerStats.nightbucks = inv.VirtualCurrency.NB;
+          }
+          if (Array.isArray(inv.Inventory)) {
+            inv.Inventory.forEach(item => {
+              if (item && typeof item.ItemId === 'string' && item.ItemId.startsWith('skin_')) {
+                const sid = item.ItemId.slice(5);
+                if (SKINS.some(sk => sk.id === sid) && !unlockedSkins.includes(sid)) {
+                  unlockedSkins.push(sid);
+                }
+              }
+            });
+            if (!unlockedSkins.includes('vanguard')) unlockedSkins.unshift('vanguard');
+          }
         }
         // Load player statistics directly from PlayFab Statistics tab
         const stRes = await playfabPost('GetPlayerStatistics', {
@@ -3908,6 +4182,7 @@
         await loadPlayFabFriends();
         renderLobbyUI();
         renderSkinsUI();
+        renderShopUI();
         connectPhotonChat();
       }
 
@@ -3964,7 +4239,7 @@
           photonChatClient.connectToRegionFrontEnd(MULTIPLAYER_CONFIG.PHOTON_REGION || 'au');
         } catch (e) {
           photonChatConnected = false;
-        lastSyncedNB = null;
+        lastSyncedNB = null; pfWarnedStats = false; pfWarnedCurrency = false;
         }
       }
 
@@ -4169,7 +4444,13 @@
       }
 
       function saveCareerStats() {
-        try { localStorage.setItem('nightfort_stats', JSON.stringify(careerStats)); } catch (e) {}
+        try {
+          localStorage.setItem('nightfort_stats', JSON.stringify({
+            ...careerStats,
+            selectedSkin: selectedSkinId,
+            unlockedSkins
+          }));
+        } catch (e) {}
         persistAccount();
       }
 
@@ -4318,6 +4599,7 @@
         const level = Math.floor(careerStats.xp / 500) + 1;
         const xpInLvl = careerStats.xp % 500;
         document.getElementById('lobby-best').textContent = careerStats.nightbucks || 0;
+        const _sNb = document.getElementById('shop-nb'); if (_sNb) _sNb.textContent = careerStats.nightbucks || 0;
         document.getElementById('lobby-level').textContent = level;
         document.getElementById('lobby-tier').textContent = Math.min(100, level);
         document.getElementById('lobby-xp').textContent = xpInLvl;
@@ -5156,13 +5438,13 @@
             if (state.gameMode === '1v1') {
               state.duelWins = (state.duelWins || 0) + 1;
               careerStats.nightbucks = (careerStats.nightbucks || 0) + 30;
-              saveCareerStats();
-              syncPlayFabUserData();
-              renderLobbyUI();
               if (state.duelWins >= 5) {
                 triggerNightRoyale();
                 return;
               }
+              saveCareerStats();
+              syncPlayFabUserData();
+              renderLobbyUI();
               state.wavePending = true;
               state.waveTimer = 2.2;
               state.score += 250;
@@ -5970,6 +6252,7 @@
         elReloadInd.classList.remove('show');
         elPause.classList.add('hidden');
         elGameOver.classList.add('hidden');
+        const _voLeave = document.getElementById('victory-overlay'); if (_voLeave) _voLeave.classList.add('hidden');
         elHud.classList.add('hidden');
         elAimHint.classList.remove('show');
         elStart.classList.remove('hidden');
@@ -5981,7 +6264,9 @@
         document.getElementById('panel-challenges').classList.add('hidden');
         document.getElementById('panel-settings').classList.add('hidden');
         document.getElementById('fn-nameplate').style.opacity = '1';
-        document.getElementById('fn-left-card').style.opacity = '1';
+        const _lcR = document.getElementById('fn-left-card'); if (_lcR) { _lcR.style.opacity = '1'; _lcR.style.pointerEvents = 'auto'; }
+        const _paR = document.querySelector('.fn-play-area'); if (_paR) { _paR.style.opacity = '1'; _paR.style.pointerEvents = 'auto'; }
+        const _ftR = document.querySelector('.fn-footer'); if (_ftR) { _ftR.style.opacity = '1'; _ftR.style.pointerEvents = 'auto'; }
         renderLobbyUI();
       }
 
@@ -6503,7 +6788,12 @@
           if (key === 'shop') renderShopUI();
           const isPlay = key === 'play';
           document.getElementById('fn-nameplate').style.opacity = isPlay ? '1' : '0';
-          document.getElementById('fn-left-card').style.opacity = isPlay ? '1' : '0.3';
+          const lc = document.getElementById('fn-left-card');
+          if (lc) { lc.style.opacity = isPlay ? '1' : '0'; lc.style.pointerEvents = isPlay ? 'auto' : 'none'; }
+          const pa = document.querySelector('.fn-play-area');
+          if (pa) { pa.style.opacity = isPlay ? '1' : '0'; pa.style.pointerEvents = isPlay ? 'auto' : 'none'; }
+          const ft = document.querySelector('.fn-footer');
+          if (ft) { ft.style.opacity = isPlay ? '1' : '0'; ft.style.pointerEvents = isPlay ? 'auto' : 'none'; }
         });
       });
 
