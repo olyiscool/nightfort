@@ -2013,6 +2013,32 @@
       .ammo-display { font-size: 24px; }
       .controls-grid { grid-template-columns: 1fr; }
     }
+  
+    #party-invite-popup {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      background: rgba(12, 22, 46, 0.96);
+      border: 2px solid #facc15;
+      box-shadow: 0 18px 44px rgba(0,0,0,0.65);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 290px;
+    }
+    #party-invite-popup.hidden { display: none; }
+    .party-box {
+      background: rgba(30, 58, 138, 0.32);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+    }
+    .party-btns { display: flex; gap: 6px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -2037,6 +2063,15 @@
   </div>
 
   <!-- Slide-out Friends Side Drawer -->
+    <div id="party-invite-popup" class="hidden">
+    <div style="flex:1;">
+      <div style="font-size:10px;font-weight:900;letter-spacing:0.1em;color:#facc15;text-transform:uppercase;">PARTY · 1V1 INVITE</div>
+      <div id="party-invite-text" style="font-size:13px;font-weight:800;color:#fff;margin-top:2px;">Player invited you!</div>
+    </div>
+    <button class="mini-btn invite" id="btn-pip-accept">ACCEPT</button>
+    <button class="mini-btn remove" id="btn-pip-decline">✕</button>
+  </div>
+
   <div id="friends-drawer" class="closed">
     <div class="fd-header">
       <h3 style="display:flex;align-items:center;gap:7px;">Friends <span id="backend-dot" title="PlayFab / Photon offline (local mode)" style="width:9px;height:9px;border-radius:50%;background:#64748b;display:inline-block;"></span></h3>
@@ -2046,6 +2081,10 @@
       <input type="text" class="auth-field" id="friend-input" placeholder="Add username..." maxlength="20" style="padding:8px 10px;font-size:12px;" />
       <button class="friend-add-btn" id="btn-add-friend" style="padding:0 12px;font-size:11px;">ADD</button>
     </div>
+    <div class="fd-section-lbl" id="party-section-lbl" style="display:none;">Your Party</div>
+    <div id="party-box-wrap" style="display:none;"></div>
+    <div class="fd-section-lbl" id="party-inv-lbl" style="display:none;">Party Invites</div>
+    <div class="friends-list" id="party-invites-list" style="max-height:120px;"></div>
     <div class="fd-section-lbl" id="req-section-lbl" style="display:none;">Incoming Requests</div>
     <div class="friends-list" id="friend-requests-list" style="max-height:140px;"></div>
     <div class="fd-section-lbl">Your Squad</div>
@@ -2135,7 +2174,7 @@
       <div class="weapon-name" id="hud-weapon">M4A1 CARBINE</div>
       <div class="ammo-display">
         <span id="hud-ammo">30</span>
-        <span class="ammo-reserve">/ <span id="hud-reserve">120</span></span>
+        <span class="ammo-reserve">/ <span id="hud-reserve">∞</span></span>
       </div>
       <div class="weapon-slots">
         <button class="slot-pill active" data-slot="0">1 AR</button>
@@ -4233,7 +4272,12 @@
             for (let i = 0; i < messages.length; i++) {
               const sName = senders[i] || 'Player';
               if (currentUser && sName === currentUser.username) continue;
-              appendChatMessage(sName, String(messages[i]), false);
+              const rawM = String(messages[i]);
+              if (rawM.startsWith('__NF_PARTY__:')) {
+                try { handleLiveEvent(JSON.parse(rawM.slice(13))); } catch (e) {}
+                continue;
+              }
+              appendChatMessage(sName, rawM, false);
             }
           };
           photonChatClient.connectToRegionFrontEnd(MULTIPLAYER_CONFIG.PHOTON_REGION || 'au');
@@ -4386,6 +4430,119 @@
         } catch (e) {}
       }
 
+      let partyInvites = []; // [{ from, roomId }]
+      let activeParty = null; // { roomId, partner, role: 'host'|'guest' }
+      let lastPvpSyncAt = 0;
+
+      function sendPartySignal(payload) {
+        broadcastLive(payload);
+        if (photonChatConnected && photonChatClient) {
+          try {
+            photonChatClient.publishMessage(PHOTON_CHAT_CHANNEL, '__NF_PARTY__:' + JSON.stringify(payload));
+          } catch (e) {}
+        }
+      }
+
+      function hidePartyPopup() {
+        const p = document.getElementById('party-invite-popup');
+        if (p) p.classList.add('hidden');
+      }
+
+      function showPartyPopup(inv) {
+        const p = document.getElementById('party-invite-popup');
+        const t = document.getElementById('party-invite-text');
+        if (!p || !t) return;
+        t.textContent = `${inv.from} wants to 1v1!`;
+        p.classList.remove('hidden');
+        const btnA = document.getElementById('btn-pip-accept');
+        const btnD = document.getElementById('btn-pip-decline');
+        if (btnA) btnA.onclick = () => acceptPartyInvite(inv);
+        if (btnD) btnD.onclick = () => {
+          partyInvites = partyInvites.filter(x => x.roomId !== inv.roomId);
+          hidePartyPopup();
+          renderFriendsUI();
+        };
+      }
+
+      function acceptPartyInvite(inv) {
+        if (!currentUser || !inv) return;
+        partyInvites = partyInvites.filter(x => x.roomId !== inv.roomId);
+        activeParty = { roomId: inv.roomId, partner: inv.from, role: 'guest' };
+        hidePartyPopup();
+        sendPartySignal({ type: 'party_accept', roomId: inv.roomId, from: currentUser.username, to: inv.from });
+        showToast(`Joined ${inv.from}'s party! Waiting to start 1v1...`);
+        renderFriendsUI();
+      }
+
+      function startPartyPvP(roomId, partner, role) {
+        state.gameMode = '1v1';
+        state.pvpActive = true;
+        state.pvpRoomId = roomId;
+        state.pvpOpponent = partner;
+        state.pvpRole = role;
+        updateModeLabels();
+        startGame();
+        if (role === 'host') state.pos.set(0, 0, 24);
+        else { state.pos.set(0, 0, -24); state.yaw = Math.PI; }
+        showWaveBanner(`LIVE 1V1 VS ${partner.toUpperCase()}`);
+      }
+
+      function createNametagSprite(label) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+        ctx.fillRect(16, 12, 224, 40);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(16, 12, 224, 40);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label.slice(0, 14), 128, 33);
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sp = new THREE.Sprite(mat);
+        sp.scale.set(2.4, 0.6, 1);
+        sp.position.set(0, 2.75, 0);
+        return sp;
+      }
+
+      function spawnRemotePvPOpponent(name) {
+        const group = new THREE.Group();
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.45, metalness: 0.25 });
+        const headMat = new THREE.MeshStandardMaterial({ color: 0xf1c7a5, roughness: 0.65 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.4 });
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.15, 0.52), bodyMat);
+        torso.position.y = 1.18; torso.castShadow = true;
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.56), headMat);
+        head.position.y = 2.04; head.castShadow = true;
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.1), trimMat);
+        visor.position.set(0, 2.08, 0.27);
+        const legGeo = new THREE.BoxGeometry(0.32, 0.65, 0.34);
+        const legL = new THREE.Mesh(legGeo, bodyMat); legL.position.set(-0.24, 0.33, 0);
+        const legR = new THREE.Mesh(legGeo, bodyMat); legR.position.set(0.24, 0.33, 0);
+        group.add(torso, head, visor, legL, legR, createNametagSprite(name));
+        const spawnZ = state.pvpRole === 'host' ? -24 : 24;
+        group.position.set(0, 0, spawnZ);
+        scene.add(group);
+        const enemy = {
+          isRemotePlayer: true,
+          def: { label: name, bodyColor: 0x0284c7, score: 250, speed: 0, fireRate: 99, damage: 0 },
+          group, torso, head, legL, legR, bodyMat,
+          pos: new THREE.Vector3(0, 0, spawnZ),
+          hp: 100, maxHp: 100, shield: 100, maxShield: 100,
+          flashTimer: 0, shootTimer: 99, walkPhase: 0, strafeDir: 1, strafeTimer: 2,
+          team: 'enemy'
+        };
+        torso.userData.enemy = enemy;
+        head.userData.enemy = enemy;
+        head.userData.isHead = true;
+        state.enemies.push(enemy);
+        return enemy;
+      }
+
       function handleLiveEvent(msg) {
         if (!msg || !msg.type) return;
         if (msg.type === 'chat') {
@@ -4413,6 +4570,65 @@
             showToast(`${msg.from} accepted your friend request!`);
             renderFriendsUI();
           }
+        } else if (msg.type === 'party_invite' && currentUser) {
+          if (msg.to && msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+            if (!partyInvites.some(x => x.roomId === msg.roomId)) {
+              partyInvites.push({ from: msg.from, roomId: msg.roomId });
+            }
+            showPartyPopup({ from: msg.from, roomId: msg.roomId });
+            showToast(`${msg.from} invited you to a 1v1 Party!`);
+            renderFriendsUI();
+          }
+        } else if (msg.type === 'party_accept' && currentUser) {
+          if (msg.to && msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+            activeParty = { roomId: msg.roomId, partner: msg.from, role: 'host' };
+            showToast(`${msg.from} joined your party! Click START 1V1.`);
+            const drawer = document.getElementById('friends-drawer');
+            if (drawer) drawer.classList.remove('closed');
+            renderFriendsUI();
+          }
+        } else if (msg.type === 'party_leave' && activeParty && msg.roomId === activeParty.roomId) {
+          showToast(`${msg.from} left the party.`);
+          activeParty = null;
+          renderFriendsUI();
+        } else if (msg.type === 'pvp_start' && currentUser) {
+          if (activeParty && msg.roomId === activeParty.roomId && msg.from !== currentUser.username) {
+            startPartyPvP(msg.roomId, msg.from, 'guest');
+          }
+        } else if (msg.type === 'pvp_state' && state.pvpActive && msg.roomId === state.pvpRoomId && msg.from !== (currentUser && currentUser.username)) {
+          const opp = state.enemies.find(e => e.isRemotePlayer);
+          if (opp) {
+            opp.pos.set(msg.x, msg.y, msg.z);
+            opp.group.position.set(msg.x, msg.y, msg.z);
+            opp.group.rotation.y = msg.yaw;
+            if (typeof msg.hp === 'number') opp.hp = msg.hp;
+            if (typeof msg.shield === 'number') opp.shield = msg.shield;
+          }
+        } else if (msg.type === 'pvp_hit' && state.pvpActive && msg.roomId === state.pvpRoomId && currentUser && msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+          if (state.phase === 'playing') damagePlayer(msg.dmg, false);
+        } else if (msg.type === 'pvp_round_lost' && state.pvpActive && msg.roomId === state.pvpRoomId && currentUser && msg.from !== currentUser.username) {
+          state.duelWins = (state.duelWins || 0) + 1;
+          careerStats.nightbucks = (careerStats.nightbucks || 0) + 30;
+          state.kills++;
+          state.score += 250;
+          if (state.duelWins >= 5) {
+            state.pvpActive = false;
+            triggerNightRoyale();
+            return;
+          }
+          saveCareerStats();
+          syncPlayFabUserData();
+          state.hp = state.maxHp;
+          state.shield = state.maxShield;
+          state.pos.set(0, 0, state.pvpRole === 'host' ? 24 : -24);
+          state.yaw = state.pvpRole === 'host' ? 0 : Math.PI;
+          restockAllAmmo();
+          showWaveBanner(`ROUND ${state.duelWins}/5 WON! +30 N`);
+          updateHud();
+        } else if (msg.type === 'pvp_leave' && state.pvpActive && msg.roomId === state.pvpRoomId && currentUser && msg.from !== currentUser.username) {
+          showToast(`${msg.from} left the 1v1 match.`);
+          state.pvpActive = false;
+          leaveMatch();
         }
       }
 
@@ -4463,6 +4679,63 @@
 
         // Render incoming requests for currentUser
         const myName = currentUser ? currentUser.username.toLowerCase() : '';
+        const pLbl = document.getElementById('party-section-lbl');
+        const pWrap = document.getElementById('party-box-wrap');
+        if (pLbl && pWrap) {
+          if (activeParty) {
+            pLbl.style.display = 'block';
+            pWrap.style.display = 'block';
+            pWrap.innerHTML = `
+              <div class="party-box">
+                <div style="font-size:12px;font-weight:800;color:#fff;">You + <span style="color:#38bdf8;">${activeParty.partner}</span></div>
+                <div style="font-size:10.5px;color:#94a3b8;margin-top:2px;">Ready for Live 1v1 PvP</div>
+                <div class="party-btns">
+                  <button class="mini-btn invite" id="btn-party-start" style="flex:1;">START 1V1</button>
+                  <button class="mini-btn remove" id="btn-party-leave">LEAVE</button>
+                </div>
+              </div>`;
+            const bs = document.getElementById('btn-party-start');
+            const bl = document.getElementById('btn-party-leave');
+            if (bs) bs.onclick = () => {
+              sendPartySignal({ type: 'pvp_start', roomId: activeParty.roomId, from: currentUser.username });
+              startPartyPvP(activeParty.roomId, activeParty.partner, 'host');
+            };
+            if (bl) bl.onclick = () => {
+              sendPartySignal({ type: 'party_leave', roomId: activeParty.roomId, from: currentUser.username });
+              activeParty = null;
+              renderFriendsUI();
+            };
+          } else {
+            pLbl.style.display = 'none';
+            pWrap.style.display = 'none';
+          }
+        }
+        const piLbl = document.getElementById('party-inv-lbl');
+        const piList = document.getElementById('party-invites-list');
+        if (piLbl && piList) {
+          piLbl.style.display = partyInvites.length > 0 ? 'block' : 'none';
+          piList.innerHTML = partyInvites.map((inv, i) => `
+            <div class="friend-row" style="border-color:rgba(250,204,21,0.65);">
+              <div>
+                <div class="friend-name">${inv.from}</div>
+                <div class="friend-status" style="color:#facc15;">Party · 1v1 Invite</div>
+              </div>
+              <div class="friend-actions">
+                <button class="mini-btn invite" data-pacc="${i}">✓</button>
+                <button class="mini-btn remove" data-pdec="${i}">✕</button>
+              </div>
+            </div>`).join('');
+          piList.querySelectorAll('[data-pacc]').forEach(btn => {
+            btn.addEventListener('click', () => acceptPartyInvite(partyInvites[Number(btn.dataset.pacc)]));
+          });
+          piList.querySelectorAll('[data-pdec]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              partyInvites.splice(Number(btn.dataset.pdec), 1);
+              hidePartyPopup();
+              renderFriendsUI();
+            });
+          });
+        }
         const allReqs = loadFriendReqs();
         const incoming = myName ? allReqs.filter(r => r.to.toLowerCase() === myName) : [];
 
@@ -4532,10 +4805,10 @@
         listEl.querySelectorAll('[data-invite]').forEach(btn => {
           btn.addEventListener('click', () => {
             const f = friends[Number(btn.dataset.invite)];
-            if (!f) return;
-            state.gameMode = '1v1';
-            updateModeLabels();
-            showToast(isCloudConfigured ? `Invited ${f.name} to 1v1 Duel!` : `Queued 1v1 Duel with ${f.name} (connect Photon for live PvP)`);
+            if (!f || !currentUser) return;
+            const roomId = 'nf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            sendPartySignal({ type: 'party_invite', roomId, from: currentUser.username, to: f.name });
+            showToast(`Sent 1v1 party invite to ${f.name}!`);
           });
         });
         listEl.querySelectorAll('[data-remove]').forEach(btn => {
@@ -4800,7 +5073,7 @@
         elSprintFill.style.width = Math.max(0, Math.min(100, state.sprint)) + '%';
         elWeapon.textContent = w.name;
         elAmmo.textContent = state.ammo[state.weaponIdx];
-        elReserve.textContent = state.reserve[state.weaponIdx];
+        elReserve.textContent = '∞';
         elAmmo.style.color = state.ammo[state.weaponIdx] <= Math.ceil(w.magSize * 0.25) ? '#f87171' : '#fff';
 
         document.querySelectorAll('.slot-pill').forEach(btn => {
@@ -5016,18 +5289,34 @@
         state.enemies.push(enemy);
       }
 
+      function restockAllAmmo() {
+        WEAPONS.forEach((w, i) => {
+          state.ammo[i] = w.magSize;
+          state.reserve[i] = w.reserveMax || 999;
+        });
+        state.reloading = false;
+        state.reloadTimer = 0;
+        if (typeof elReloadInd !== 'undefined' && elReloadInd) elReloadInd.classList.remove('show');
+        updateHud();
+      }
+
       function spawnWave(waveNum) {
         state.wavePending = false;
+        restockAllAmmo();
         AudioSys.waveStart();
         const stormChip = document.getElementById('hud-storm-chip');
 
         if (state.gameMode === '1v1') {
           setZoneWarsMapActive(false);
           stormMesh.visible = false;
-        state.roundCountdown = 0;
-        const _cdo = document.getElementById('countdown-overlay');
-        if (_cdo) _cdo.classList.remove('show');
+          state.roundCountdown = 0;
+          const _cdo = document.getElementById('countdown-overlay');
+          if (_cdo) _cdo.classList.remove('show');
           if (stormChip) stormChip.style.display = 'none';
+          if (state.pvpActive && state.pvpOpponent) {
+            spawnRemotePvPOpponent(state.pvpOpponent);
+            return;
+          }
           showWaveBanner(`1V1 DUEL · ROUND ${waveNum}`);
           state.pos.set(0, 0, 24);
           state.vel.set(0, 0, 0);
@@ -5178,7 +5467,6 @@
         const w = WEAPONS[state.weaponIdx];
         if (state.reloading) return;
         if (state.ammo[state.weaponIdx] >= w.magSize) return;
-        if (state.reserve[state.weaponIdx] <= 0) return;
         state.reloading = true;
         state.reloadTimer = w.reloadTime;
         elReloadInd.classList.add('show');
@@ -5286,7 +5574,7 @@
         const muzzlePos = getMuzzleWorldPos();
         if (w.isRocket) {
           fireRocketProjectile(muzzlePos);
-          if (state.ammo[state.weaponIdx] === 0 && state.reserve[state.weaponIdx] > 0) {
+          if (state.ammo[state.weaponIdx] === 0) {
             setTimeout(() => startReload(), 220);
           }
           updateHud();
@@ -5343,7 +5631,7 @@
           triggerHitmarker(hitHead, hitShieldAny);
         }
 
-        if (state.ammo[state.weaponIdx] === 0 && state.reserve[state.weaponIdx] > 0) {
+        if (state.ammo[state.weaponIdx] === 0) {
           setTimeout(() => startReload(), 160);
         }
         updateHud();
@@ -5368,6 +5656,20 @@
       }
 
       function damageEnemy(enemy, amount, isHead, hitPos) {
+        if (enemy.isRemotePlayer) {
+          spawnDamagePopup(hitPos, amount, isHead, enemy.shield > 0);
+          spawnParticles(hitPos, enemy.shield > 0 ? 0x38bdf8 : (isHead ? 0xfacc15 : 0x0284c7), isHead ? 10 : 6, 7);
+          AudioSys.hit(isHead);
+          sendPartySignal({
+            type: 'pvp_hit',
+            roomId: state.pvpRoomId,
+            to: state.pvpOpponent,
+            from: currentUser ? currentUser.username : 'Player',
+            dmg: Math.round(amount),
+            isHead: !!isHead
+          });
+          return;
+        }
         if (enemy.hp <= 0) return;
         const wasShielded = enemy.shield > 0;
         let brokeShield = false;
@@ -5496,20 +5798,35 @@
         if (state.hp <= 0) {
           if (state.gameMode === '1v1') {
             state.duelBotWins = (state.duelBotWins || 0) + 1;
+            if (state.pvpActive && state.pvpRoomId) {
+              sendPartySignal({
+                type: 'pvp_round_lost',
+                roomId: state.pvpRoomId,
+                from: currentUser ? currentUser.username : 'Player'
+              });
+            }
             if (state.duelBotWins >= 5) {
+              state.pvpActive = false;
               updateHud();
               endGame();
               return;
             }
             state.hp = state.maxHp;
             state.shield = state.maxShield;
-            state.enemies.forEach(e => scene.remove(e.group));
-            state.enemies = [];
-            state.enemyBullets.forEach(b => scene.remove(b.mesh));
-            state.enemyBullets = [];
-            state.wavePending = true;
-            state.waveTimer = 2.0;
-            showWaveBanner(`BOT SCORES (${state.duelWins} - ${state.duelBotWins})`);
+            if (state.pvpActive) {
+              state.pos.set(0, 0, state.pvpRole === 'host' ? 24 : -24);
+              state.yaw = state.pvpRole === 'host' ? 0 : Math.PI;
+              restockAllAmmo();
+              showWaveBanner(`${state.pvpOpponent.toUpperCase()} SCORES (${state.duelWins} - ${state.duelBotWins})`);
+            } else {
+              state.enemies.forEach(e => scene.remove(e.group));
+              state.enemies = [];
+              state.enemyBullets.forEach(b => scene.remove(b.mesh));
+              state.enemyBullets = [];
+              state.wavePending = true;
+              state.waveTimer = 2.0;
+              showWaveBanner(`BOT SCORES (${state.duelWins} - ${state.duelBotWins})`);
+            }
             updateHud();
             return;
           }
@@ -5761,10 +6078,7 @@
           const pct = Math.max(0, Math.min(100, (1 - state.reloadTimer / w.reloadTime) * 100));
           elReloadFill.style.width = pct + '%';
           if (state.reloadTimer <= 0) {
-            const needed = w.magSize - state.ammo[state.weaponIdx];
-            const take = Math.min(needed, state.reserve[state.weaponIdx]);
-            state.ammo[state.weaponIdx] += take;
-            state.reserve[state.weaponIdx] -= take;
+            state.ammo[state.weaponIdx] = w.magSize;
             state.reloading = false;
             elReloadInd.classList.remove('show');
             updateHud();
@@ -5832,9 +6146,30 @@
           }
         }
 
+        if (state.pvpActive && state.pvpRoomId && state.phase === 'playing') {
+          const _now = performance.now();
+          if (_now - lastPvpSyncAt > 45) {
+            lastPvpSyncAt = _now;
+            broadcastLive({
+              type: 'pvp_state',
+              roomId: state.pvpRoomId,
+              from: currentUser ? currentUser.username : 'Player',
+              x: +state.pos.x.toFixed(2),
+              y: +state.pos.y.toFixed(2),
+              z: +state.pos.z.toFixed(2),
+              yaw: +state.yaw.toFixed(3),
+              hp: Math.round(state.hp),
+              shield: Math.round(state.shield)
+            });
+          }
+        }
         // Enemies AI (supports Solo, 1v1, Zone Wars FFA, All vs You, and Blue vs Red Teams!)
         for (let i = 0; i < state.enemies.length; i++) {
           const e = state.enemies[i];
+          if (e.isRemotePlayer) {
+            e.flashTimer = Math.max(0, e.flashTimer - dt);
+            continue;
+          }
           // Choose nearest valid target
           let targetPos = state.pos;
           let targetBot = null;
@@ -6200,6 +6535,7 @@
         state.wave = 1;
         state.duelWins = 0;
         state.duelBotWins = 0;
+        if (!state.pvpRoomId) state.pvpActive = false;
         state.weaponIdx = selectedStartWeapon;
         state.ammo = WEAPONS.map(w => w.magSize);
         state.reserve = WEAPONS.map(w => w.reserveStart);
@@ -6243,6 +6579,12 @@
       }
 
       function leaveMatch() {
+        if (state.pvpActive && state.pvpRoomId) {
+          sendPartySignal({ type: 'pvp_leave', roomId: state.pvpRoomId, from: currentUser ? currentUser.username : 'Player' });
+        }
+        state.pvpActive = false;
+        state.pvpRoomId = null;
+        state.pvpOpponent = null;
         state.phase = 'menu';
         firing = false;
         state.ads = false;
@@ -6363,13 +6705,13 @@
           if (e.code === 'KeyM') toggleMuteUI();
           if (e.code === 'KeyB') toggleVoiceMic();
           if (e.code === 'KeyF') firing = true;
-          if (e.code === 'KeyQ' || e.code === 'Escape') pauseGame();
+          if (e.code === 'KeyP' || e.code === 'KeyQ' || e.code === 'Escape') pauseGame();
           if (e.code === 'Space' && state.grounded) {
             state.vel.y = 10.6;
             state.grounded = false;
           }
         } else if (state.phase === 'paused') {
-          if (e.code === 'KeyQ' || e.code === 'Escape') resumeGame();
+          if (e.code === 'KeyP' || e.code === 'KeyQ' || e.code === 'Escape') resumeGame();
         }
       });
 
