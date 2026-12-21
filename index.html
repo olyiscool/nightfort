@@ -3617,6 +3617,13 @@
       async function loadPlayFabUserData() {
         if (!playfabSessionTicket) return;
         const data = await playfabPost('GetUserData', {});
+        if (data && data._error && /ticket|auth|expired/i.test(data._error)) {
+          playfabSessionTicket = null;
+          playfabId = null;
+          persistAccount();
+          updateBackendDot();
+          return;
+        }
         if (data && !data._error && data.Data) {
           try {
             if (data.Data.nightbucks) careerStats.nightbucks = parseInt(data.Data.nightbucks.Value, 10) || 250;
@@ -3777,6 +3784,8 @@
         if (sess && sess.username) {
           currentUser = sess;
           if (!Array.isArray(currentUser.friends)) currentUser.friends = [];
+          if (sess.playfabSessionTicket) playfabSessionTicket = sess.playfabSessionTicket;
+          if (sess.playfabId) playfabId = sess.playfabId;
         }
       } catch (e) {}
 
@@ -3874,6 +3883,8 @@
       function persistAccount() {
         if (!currentUser) return;
         try {
+          currentUser.playfabSessionTicket = playfabSessionTicket || null;
+          currentUser.playfabId = playfabId || null;
           localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
           if (!currentUser.isGuest && accountsDb[currentUser.username.toLowerCase()]) {
             accountsDb[currentUser.username.toLowerCase()].friends = currentUser.friends || [];
@@ -4001,26 +4012,32 @@
         if (pt) pt.classList.toggle('active', state.camMode === 'tps');
       }
 
-      function applyUserToLobby() {
-        const name = currentUser ? currentUser.username : 'NIGHTFORT_PLAYER';
-        const np = document.getElementById('lobby-player-name');
-        const top = document.getElementById('lobby-top-user');
-        if (np) np.textContent = name;
-        if (top) top.textContent = name;
+      function updateBackendDot() {
         const dot = document.getElementById('backend-dot');
         const cloudLive = !!playfabSessionTicket;
         if (dot) {
           dot.style.background = cloudLive ? '#4ade80' : '#f59e0b';
           dot.style.boxShadow = cloudLive ? '0 0 8px rgba(74, 222, 128, 0.9)' : 'none';
           dot.title = cloudLive
-            ? 'PlayFab + Photon Auth connected'
-            : 'Local preview mode (host on Netlify/GitHub Pages to connect PlayFab + Photon)';
+            ? (photonChatConnected ? 'PlayFab + Photon Chat connected' : 'PlayFab connected')
+            : 'Not connected to PlayFab (sign in again or check VPN / ad-blocker)';
         }
-        const st = cloudLive ? 'Connected (PlayFab + Photon)' : 'Local Mode';
+        const st = cloudLive
+          ? (photonChatConnected ? 'Connected (PlayFab + Photon)' : 'Connected (PlayFab)')
+          : 'Local Mode';
         const s1 = document.getElementById('mp-status-friends');
         const s2 = document.getElementById('mp-status-settings');
-        if (s1) s1.textContent = st;
-        if (s2) s2.textContent = st;
+        if (s1) { s1.textContent = st; s1.style.color = cloudLive ? '#4ade80' : '#f59e0b'; }
+        if (s2) { s2.textContent = st; s2.style.color = cloudLive ? '#4ade80' : '#f59e0b'; }
+      }
+
+      function applyUserToLobby() {
+        const name = currentUser ? currentUser.username : 'NIGHTFORT_PLAYER';
+        const np = document.getElementById('lobby-player-name');
+        const top = document.getElementById('lobby-top-user');
+        if (np) np.textContent = name;
+        if (top) top.textContent = name;
+        updateBackendDot();
         renderFriendsUI();
       }
 
@@ -4943,6 +4960,10 @@
         const isSniperScoped = state.ads && state.weaponIdx === 3 && state.phase === 'playing';
         const scopeEl = document.getElementById('sniper-scope');
         if (scopeEl) scopeEl.classList.toggle('active', isSniperScoped);
+        if (isSniperScoped) {
+          fpHolder.visible = false;
+          playerMesh.visible = false;
+        }
         // Hide RPG warhead when empty/reloading
         const rpgFp = fpGuns[4], rpgTp = tpGuns[4];
         const hasRocket = state.ammo[4] > 0 && !(state.weaponIdx === 4 && state.reloading);
@@ -5964,7 +5985,11 @@
       document.getElementById('btn-auth-cancel').addEventListener('click', () => elAuth.classList.add('hidden'));
       document.getElementById('btn-logout').addEventListener('click', () => {
         currentUser = null;
+        playfabSessionTicket = null;
+        playfabId = null;
+        photonChatConnected = false;
         try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        updateBackendDot();
         openAuthModal(false);
       });
 
@@ -5987,13 +6012,13 @@
             await playfabPost('UpdateUserTitleDisplayName', { DisplayName: gName });
             await syncPlayFabUserData();
             await loadPlayFabUserData();
-            if (typeof updateBackendDot === 'function') updateBackendDot();
+            updateBackendDot();
           }
           persistAccount();
           applyUserToLobby();
           renderSkinsUI();
           elAuth.classList.add('hidden');
-          showToast(playfabSessionTicket ? `Cloud Guest: ${gName}` : `Signed in as ${gName}`);
+          showToast(playfabSessionTicket ? `Cloud Guest: ${gName}` : `Local mode — PlayFab unreachable`);
           return;
         }
 
@@ -6320,7 +6345,11 @@
         setInterval(() => { if (currentUser) renderFriendsUI(); }, 2000);
         appendChatMessage('', 'Welcome to NIGHTFORT!', true);
         updateModeLabels();
-        if (!currentUser) openAuthModal(false);
+        if (!currentUser) {
+          openAuthModal(false);
+        } else if (playfabSessionTicket) {
+          loadPlayFabUserData();
+        }
         if (rafId) cancelAnimationFrame(rafId);
         lastTime = performance.now();
         rafId = requestAnimationFrame(animate);
