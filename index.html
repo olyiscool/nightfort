@@ -269,32 +269,169 @@
 
     .fn-tab {
       border: none;
-      padding: 8px 18px;
-      background: rgba(66, 98, 152, 0.52);
-      color: #e2e8f0;
+      padding: 8px 16px;
+      background: rgba(15, 23, 42, 0.76);
+      color: #f1f5f9;
       font-size: 12px;
       font-weight: 900;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.09em;
       text-transform: uppercase;
-      transform: skewX(-10deg);
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: background 0.15s ease, color 0.15s ease;
       white-space: nowrap;
-      border-top: 2px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      border-bottom: 2px solid transparent;
     }
-    .fn-tab span {
-      display: inline-block;
-      transform: skewX(10deg);
-    }
+    .fn-tab span { display: inline-block; }
     .fn-tab:hover {
-      background: rgba(88, 126, 190, 0.72);
+      background: rgba(30, 41, 59, 0.92);
       color: #fff;
     }
     .fn-tab.active {
-      background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
-      color: #0f172a;
-      border-top-color: #fef9c3;
-      box-shadow: 0 4px 16px rgba(250, 204, 21, 0.35);
+      background: #facc15;
+      color: #0b1120;
+      border-bottom-color: #fef08a;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.38);
+    }
+
+    /* Classic Season 1 Item Shop Layout */
+    #panel-shop {
+      width: min(780px, 84vw);
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      padding: 0;
+      background: transparent;
+      border: none;
+      box-shadow: none;
+    }
+    .shop-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 14px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+    }
+    .shop-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr 1.25fr;
+      gap: 10px;
+      min-height: 360px;
+    }
+    .shop-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .shop-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      border: 3px solid #38bdf8;
+      background: linear-gradient(180deg, #0ea5e9 0%, #0369a1 55%, #082f49 100%);
+      padding: 0;
+      cursor: pointer;
+      overflow: hidden;
+      min-height: 174px;
+      text-align: center;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .shop-card.tall { min-height: 358px; }
+    .shop-card:hover { transform: scale(1.015); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); }
+    .shop-card.rarity-uncommon {
+      border-color: #4ade80;
+      background: linear-gradient(180deg, #4d7c0f 0%, #3f6212 58%, #1a2e05 100%);
+    }
+    .shop-card.rarity-rare {
+      border-color: #38bdf8;
+      background: linear-gradient(180deg, #0284c7 0%, #1d4ed8 58%, #172554 100%);
+    }
+    .shop-card.rarity-epic {
+      border-color: #c084fc;
+      background: linear-gradient(180deg, #9333ea 0%, #6b21a8 58%, #2e1065 100%);
+    }
+    .shop-art {
+      position: absolute;
+      inset: 14px 18px 66px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .shop-figure {
+      width: 68px;
+      height: 108px;
+      border-radius: 10px 10px 4px 4px;
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255,255,255,0.35);
+      border: 2px solid rgba(255,255,255,0.28);
+      position: relative;
+    }
+    .shop-card.tall .shop-figure {
+      width: 112px;
+      height: 180px;
+      border-radius: 14px 14px 6px 6px;
+    }
+    .shop-figure::before {
+      content: '';
+      position: absolute;
+      top: 12%; left: 22%; right: 22%; height: 22%;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.85);
+      box-shadow: 0 0 12px rgba(255,255,255,0.65);
+    }
+    .shop-card-info {
+      position: relative;
+      z-index: 2;
+      background: rgba(2, 6, 23, 0.72);
+      padding: 8px 8px 0;
+      backdrop-filter: blur(2px);
+    }
+    .shop-card-name {
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: #fff;
+      line-height: 1.05;
+    }
+    .shop-card.tall .shop-card-name { font-size: 20px; }
+    .shop-card-sub {
+      font-size: 10px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin: 3px 0 6px;
+    }
+    .shop-price-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(2, 6, 23, 0.92);
+      padding: 6px 10px;
+      margin: 0 -8px;
+      font-size: 14px;
+      font-weight: 900;
+      color: #f8fafc;
+    }
+    .shop-note {
+      margin-top: 10px;
+      padding: 7px 12px;
+      text-align: center;
+      font-size: 11px;
+      color: #cbd5e1;
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    @media (max-width: 720px) {
+      .shop-layout { grid-template-columns: 1fr; }
+      .shop-card.tall { min-height: 220px; }
     }
 
     .fn-top-right {
@@ -1873,13 +2010,21 @@
   <!-- HUD -->
   <div id="hud" class="hidden">
     <div class="hud-top-left">
-      <div class="hud-chip">
+      <div class="hud-chip" id="hud-wave-chip">
         <div class="hud-label">Wave</div>
         <div class="hud-val" id="hud-wave">1</div>
       </div>
-      <div class="hud-chip">
+      <div class="hud-chip" id="hud-enemies-chip">
         <div class="hud-label">Hostiles</div>
         <div class="hud-val" id="hud-enemies" style="color:#f87171">0</div>
+      </div>
+      <div class="hud-chip" id="hud-duel-chip" style="display:none;border-color:rgba(250,204,21,0.55);">
+        <div class="hud-label" style="color:#fde047;">You · Bot</div>
+        <div class="hud-val" id="hud-duel-score"><span style="color:#4ade80;">0</span> <span style="color:#94a3b8;font-size:13px;">-</span> <span style="color:#f87171;">0</span></div>
+      </div>
+      <div class="hud-chip" id="hud-alive-chip" style="display:none;border-color:rgba(56,189,248,0.5);">
+        <div class="hud-label" style="color:#7dd3fc;">Alive</div>
+        <div class="hud-val" id="hud-alive" style="color:#e0f2fe">1</div>
       </div>
       <div class="hud-chip">
         <div class="hud-label">Score</div>
@@ -1985,9 +2130,10 @@
     <div class="fn-topbar">
       <div class="fn-logo">NIGHTFORT</div>
       <div class="fn-tabs">
-        <button class="fn-tab active" data-tab="play"><span>PLAY</span></button>
-        <button class="fn-tab" data-tab="loadout"><span>LOADOUT</span></button>
-        <button class="fn-tab" data-tab="challenges"><span>CHALLENGES</span></button>
+        <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
+        <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
+        <button class="fn-tab" data-tab="shop"><span>ITEM SHOP</span></button>
+        <button class="fn-tab" data-tab="challenges"><span>STATS</span></button>
         <button class="fn-tab" data-tab="settings"><span>CONTROLS</span></button>
       </div>
       <div class="fn-top-right">
@@ -2059,6 +2205,18 @@
       </div>
       <h2 style="margin-top:16px;margin-bottom:8px;">Skins Locker <span style="font-size:12px;color:#38bdf8;float:right;">N <span id="locker-nb">0</span></span></h2>
       <div class="skin-grid" id="skin-grid"></div>
+    </div>
+
+    <div class="fn-subpanel hidden" id="panel-shop">
+      <div class="shop-topbar">
+        <span>ITEM SHOP · COSMETICS</span>
+        <span style="display:flex;align-items:center;gap:10px;">
+          <span style="color:#facc15;">N <span id="shop-nb">0</span></span>
+          <span id="shop-timer" style="color:#94a3b8;">--:--</span>
+        </span>
+      </div>
+      <div class="shop-layout" id="shop-grid"></div>
+      <div class="shop-note"><strong>Note:</strong> These items are cosmetic only and have no gameplay impact.</div>
     </div>
 
     <div class="fn-subpanel hidden" id="panel-challenges">
@@ -2148,6 +2306,15 @@
             <button class="cm-fmt-btn active" data-fmt="ffa">FFA</button>
             <button class="cm-fmt-btn" data-fmt="allvu">All vs You</button>
             <button class="cm-fmt-btn" data-fmt="teams">Teams</button>
+          </div>
+        </div>
+
+        <div class="cm-format-box" id="cm-skill-options">
+          <div class="cm-format-lbl">Bot Skill</div>
+          <div class="cm-format-row">
+            <button class="cm-fmt-btn" data-skill="easy">Easy</button>
+            <button class="cm-fmt-btn active" data-skill="normal">Normal</button>
+            <button class="cm-fmt-btn" data-skill="hard">Pro</button>
           </div>
         </div>
 
@@ -3477,11 +3644,82 @@
       let lastPlayFabError = '';
 
       const SKINS = [
-        { id: 'vanguard', name: 'Vanguard', price: 0, armor: 0x1e293b, plate: 0x0f172a, trim: 0x0284c7, visor: 0x38bdf8, suit: 0x334155, swatch: 'linear-gradient(135deg,#0284c7,#1e293b)' },
-        { id: 'shadow',   name: 'Shadow Strike', price: 250, armor: 0x09090b, plate: 0x18181b, trim: 0xdc2626, visor: 0xff3b3b, suit: 0x27272a, swatch: 'linear-gradient(135deg,#dc2626,#09090b)' },
-        { id: 'solar',    name: 'Solar Drift', price: 400, armor: 0xf1f5f9, plate: 0xcbd5e1, trim: 0xf59e0b, visor: 0xfde047, suit: 0x475569, swatch: 'linear-gradient(135deg,#f59e0b,#f8fafc)' },
-        { id: 'emerald',  name: 'Emerald Viper', price: 600, armor: 0x064e3b, plate: 0x022c22, trim: 0x10b981, visor: 0x4ade80, suit: 0x1f2937, swatch: 'linear-gradient(135deg,#10b981,#064e3b)' }
+        { id: 'vanguard', name: 'Vanguard',      price: 0,   rarity: 'uncommon', sub: 'Starter Outfit',     armor: 0x1e293b, plate: 0x0f172a, trim: 0x0284c7, visor: 0x38bdf8, suit: 0x334155, swatch: 'linear-gradient(135deg,#0284c7,#1e293b)' },
+        { id: 'neon',     name: 'Neon Pulse',    price: 200, rarity: 'uncommon', sub: 'Uncommon Outfit',    armor: 0x1e293b, plate: 0x0f172a, trim: 0x4ade80, visor: 0x86efac, suit: 0x14532d, swatch: 'linear-gradient(135deg,#4ade80,#14532d)' },
+        { id: 'shadow',   name: 'Shadow Strike', price: 250, rarity: 'rare',     sub: 'Rare Outfit',        armor: 0x09090b, plate: 0x18181b, trim: 0xdc2626, visor: 0xff3b3b, suit: 0x27272a, swatch: 'linear-gradient(135deg,#dc2626,#09090b)' },
+        { id: 'solar',    name: 'Solar Drift',   price: 400, rarity: 'rare',     sub: 'Season Level 5',     armor: 0xf1f5f9, plate: 0xcbd5e1, trim: 0xf59e0b, visor: 0xfde047, suit: 0x475569, swatch: 'linear-gradient(135deg,#f59e0b,#f8fafc)' },
+        { id: 'emerald',  name: 'Emerald Viper', price: 600, rarity: 'epic',     sub: 'Epic Outfit',        armor: 0x064e3b, plate: 0x022c22, trim: 0x10b981, visor: 0x4ade80, suit: 0x1f2937, swatch: 'linear-gradient(135deg,#10b981,#064e3b)' }
       ];
+
+      function purchaseOrEquipSkin(skinId) {
+        const sk = SKINS.find(x => x.id === skinId);
+        if (!sk) return;
+        if (!unlockedSkins.includes(sk.id)) {
+          if ((careerStats.nightbucks || 0) < sk.price) {
+            showToast(`Need N ${sk.price - (careerStats.nightbucks || 0)} more Nightbucks!`);
+            return;
+          }
+          careerStats.nightbucks -= sk.price;
+          unlockedSkins.push(sk.id);
+          showToast(`Unlocked ${sk.name}!`);
+          AudioSys.pickup(true);
+        } else {
+          showToast(`Equipped ${sk.name}`);
+          AudioSys.weaponSwap();
+        }
+        applySkinToPlayer(sk.id);
+        saveCareerStats();
+        syncPlayFabUserData();
+        renderLobbyUI();
+        renderSkinsUI();
+        renderShopUI();
+      }
+
+      function renderShopUI() {
+        const grid = document.getElementById('shop-grid');
+        const nbEl = document.getElementById('shop-nb');
+        if (nbEl) nbEl.textContent = careerStats.nightbucks || 0;
+        const timerEl = document.getElementById('shop-timer');
+        if (timerEl) {
+          const now = new Date();
+          const h = String(23 - now.getUTCHours()).padStart(2, '0');
+          const m = String(59 - now.getUTCMinutes()).padStart(2, '0');
+          timerEl.textContent = `${h}:${m}`;
+        }
+        if (!grid) return;
+        const cardHtml = (sk, tall) => {
+          if (!sk) return '';
+          const owned = unlockedSkins.includes(sk.id);
+          const eq = selectedSkinId === sk.id;
+          const priceTxt = eq ? 'EQUIPPED' : (owned ? 'OWNED' : `<span class="fn-coin" style="width:16px;height:16px;font-size:10px;">N</span> ${sk.price.toLocaleString()}`);
+          return `
+            <button class="shop-card rarity-${sk.rarity} ${tall ? 'tall' : ''}" data-shop-skin="${sk.id}">
+              <div class="shop-art">
+                <div class="shop-figure" style="background:${sk.swatch};"></div>
+              </div>
+              <div class="shop-card-info">
+                <div class="shop-card-name">${sk.name}</div>
+                <div class="shop-card-sub">${sk.sub}</div>
+                <div class="shop-price-bar">${priceTxt}</div>
+              </div>
+            </button>`;
+        };
+        const sNeon = SKINS.find(s => s.id === 'neon');
+        const sShadow = SKINS.find(s => s.id === 'shadow');
+        const sSolar = SKINS.find(s => s.id === 'solar');
+        const sEmerald = SKINS.find(s => s.id === 'emerald');
+        grid.innerHTML = `
+          <div class="shop-stack">
+            ${cardHtml(sNeon, false)}
+            ${cardHtml(sShadow, false)}
+          </div>
+          ${cardHtml(sSolar, true)}
+          ${cardHtml(sEmerald, true)}
+        `;
+        grid.querySelectorAll('[data-shop-skin]').forEach(btn => {
+          btn.addEventListener('click', () => purchaseOrEquipSkin(btn.dataset.shopSkin));
+        });
+      }
 
       function applySkinToPlayer(skinId) {
         const sk = SKINS.find(x => x.id === skinId) || SKINS[0];
@@ -3514,28 +3752,7 @@
           `;
         }).join('');
         grid.querySelectorAll('[data-skin]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const sk = SKINS.find(x => x.id === btn.dataset.skin);
-            if (!sk) return;
-            if (!unlockedSkins.includes(sk.id)) {
-              if ((careerStats.nightbucks || 0) < sk.price) {
-                showToast(`Need N ${sk.price - (careerStats.nightbucks || 0)} more Nightbucks!`);
-                return;
-              }
-              careerStats.nightbucks -= sk.price;
-              unlockedSkins.push(sk.id);
-              showToast(`Unlocked ${sk.name}!`);
-              AudioSys.pickup(true);
-            } else {
-              showToast(`Equipped ${sk.name}`);
-              AudioSys.weaponSwap();
-            }
-            applySkinToPlayer(sk.id);
-            saveCareerStats();
-            syncPlayFabUserData();
-            renderLobbyUI();
-            renderSkinsUI();
-          });
+          btn.addEventListener('click', () => purchaseOrEquipSkin(btn.dataset.skin));
         });
       }
 
@@ -4159,6 +4376,9 @@
         combo: 0,
         comboTimer: 0,
         wave: 1,
+        duelWins: 0,
+        duelBotWins: 0,
+        botSkill: 'normal',
         wavePending: false,
         waveTimer: 0,
         weaponIdx: 0,
@@ -4267,6 +4487,20 @@
         elWave.textContent = state.wave;
         elEnemies.textContent = state.enemies.length;
         elScore.textContent = state.score;
+        const is1v1 = state.gameMode === '1v1';
+        const isZW = state.gameMode === 'zonewars';
+        const wChip = document.getElementById('hud-wave-chip');
+        const eChip = document.getElementById('hud-enemies-chip');
+        const dChip = document.getElementById('hud-duel-chip');
+        const aChip = document.getElementById('hud-alive-chip');
+        if (wChip) wChip.style.display = (is1v1 || isZW) ? 'none' : '';
+        if (eChip) eChip.style.display = (is1v1 || isZW) ? 'none' : '';
+        if (dChip) dChip.style.display = is1v1 ? '' : 'none';
+        if (aChip) aChip.style.display = isZW ? '' : 'none';
+        const dsEl = document.getElementById('hud-duel-score');
+        if (dsEl) dsEl.innerHTML = `<span style="color:#4ade80;">${state.duelWins || 0}</span> <span style="color:#94a3b8;font-size:13px;">-</span> <span style="color:#f87171;">${state.duelBotWins || 0}</span>`;
+        const alEl = document.getElementById('hud-alive');
+        if (alEl) alEl.textContent = String(state.enemies.length + 1);
         elShield.textContent = Math.max(0, Math.ceil(state.shield));
         const shPct = Math.max(0, Math.min(100, (state.shield / state.maxShield) * 100));
         elShieldFill.style.width = shPct + '%';
@@ -4357,7 +4591,20 @@
       };
 
       function spawnEnemy(typeKey, spawnPos) {
-        const def = ENEMY_TYPES[typeKey];
+        const baseDef = ENEMY_TYPES[typeKey];
+        const SKILL_MODS = {
+          easy:   { dmg: 0.52, speed: 0.78, fireMult: 1.55, hpMult: 0.85 },
+          normal: { dmg: 1.0,  speed: 1.0,  fireMult: 1.0,  hpMult: 1.0 },
+          hard:   { dmg: 1.45, speed: 1.24, fireMult: 0.65, hpMult: 1.15 }
+        };
+        const skm = SKILL_MODS[state.botSkill] || SKILL_MODS.normal;
+        const def = {
+          ...baseDef,
+          hp: Math.round(baseDef.hp * skm.hpMult),
+          speed: baseDef.speed * skm.speed,
+          damage: Math.max(4, Math.round(baseDef.damage * skm.dmg)),
+          fireRate: Math.max(0.28, baseDef.fireRate * skm.fireMult)
+        };
         const group = new THREE.Group();
         const bodyMat = new THREE.MeshStandardMaterial({ color: def.bodyColor, roughness: 0.4, metalness: 0.5 });
         const darkMatE = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.65 });
@@ -4906,14 +5153,31 @@
               triggerNightRoyale();
               return;
             }
+            if (state.gameMode === '1v1') {
+              state.duelWins = (state.duelWins || 0) + 1;
+              careerStats.nightbucks = (careerStats.nightbucks || 0) + 30;
+              saveCareerStats();
+              syncPlayFabUserData();
+              renderLobbyUI();
+              if (state.duelWins >= 5) {
+                triggerNightRoyale();
+                return;
+              }
+              state.wavePending = true;
+              state.waveTimer = 2.2;
+              state.score += 250;
+              showWaveBanner(`ROUND ${state.duelWins}/5 WON! +30 N`);
+              updateHud();
+              return;
+            }
             state.wavePending = true;
             state.waveTimer = 2.4;
             state.score += 200 * state.wave;
-            showWaveBanner(
-              state.gameMode === '1v1'
-                ? `ROUND ${state.wave} WON!`
-                : `WAVE ${state.wave} CLEARED!`
-            );
+            careerStats.nightbucks = (careerStats.nightbucks || 0) + 40;
+            saveCareerStats();
+            syncPlayFabUserData();
+            renderLobbyUI();
+            showWaveBanner(`WAVE ${state.wave} CLEARED! +40 N`);
           }
           updateHud();
         }
@@ -4948,6 +5212,25 @@
         updateHud();
 
         if (state.hp <= 0) {
+          if (state.gameMode === '1v1') {
+            state.duelBotWins = (state.duelBotWins || 0) + 1;
+            if (state.duelBotWins >= 5) {
+              updateHud();
+              endGame();
+              return;
+            }
+            state.hp = state.maxHp;
+            state.shield = state.maxShield;
+            state.enemies.forEach(e => scene.remove(e.group));
+            state.enemies = [];
+            state.enemyBullets.forEach(b => scene.remove(b.mesh));
+            state.enemyBullets = [];
+            state.wavePending = true;
+            state.waveTimer = 2.0;
+            showWaveBanner(`BOT SCORES (${state.duelWins} - ${state.duelBotWins})`);
+            updateHud();
+            return;
+          }
           endGame();
         }
       }
@@ -5633,6 +5916,8 @@
         state.combo = 0;
         state.comboTimer = 0;
         state.wave = 1;
+        state.duelWins = 0;
+        state.duelBotWins = 0;
         state.weaponIdx = selectedStartWeapon;
         state.ammo = WEAPONS.map(w => w.magSize);
         state.reserve = WEAPONS.map(w => w.reserveStart);
@@ -5692,6 +5977,7 @@
         // Return lobby UI to PLAY tab
         document.querySelectorAll('.fn-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'play'));
         document.getElementById('panel-loadout').classList.add('hidden');
+        document.getElementById('panel-shop').classList.add('hidden');
         document.getElementById('panel-challenges').classList.add('hidden');
         document.getElementById('panel-settings').classList.add('hidden');
         document.getElementById('fn-nameplate').style.opacity = '1';
@@ -5706,6 +5992,7 @@
         const bonusNB = 100;
         const earnedNB = state.kills * 5 + state.headshots * 10 + bonusNB;
         careerStats.nightbucks = (careerStats.nightbucks || 0) + earnedNB;
+        careerStats.wins = (careerStats.wins || 0) + 1;
         careerStats.kills += state.kills;
         careerStats.headshots += state.headshots;
         careerStats.bestWave = Math.max(careerStats.bestWave, state.wave);
@@ -5928,7 +6215,14 @@
           AudioSys.weaponSwap();
         });
       });
-      document.querySelectorAll('.cm-fmt-btn').forEach(btn => {
+      document.querySelectorAll('[data-skill]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.botSkill = btn.dataset.skill || 'normal';
+          document.querySelectorAll('[data-skill]').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      document.querySelectorAll('[data-fmt]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.zwFormat = btn.dataset.fmt;
           renderModeModal();
@@ -6203,8 +6497,10 @@
           tab.classList.add('active');
           const key = tab.dataset.tab;
           document.getElementById('panel-loadout').classList.toggle('hidden', key !== 'loadout');
+          document.getElementById('panel-shop').classList.toggle('hidden', key !== 'shop');
           document.getElementById('panel-challenges').classList.toggle('hidden', key !== 'challenges');
           document.getElementById('panel-settings').classList.toggle('hidden', key !== 'settings');
+          if (key === 'shop') renderShopUI();
           const isPlay = key === 'play';
           document.getElementById('fn-nameplate').style.opacity = isPlay ? '1' : '0';
           document.getElementById('fn-left-card').style.opacity = isPlay ? '1' : '0.3';
