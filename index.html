@@ -3474,6 +3474,7 @@
       let unlockedSkins = ['vanguard'];
       let playfabSessionTicket = null;
       let playfabId = null;
+      let lastPlayFabError = '';
 
       const SKINS = [
         { id: 'vanguard', name: 'Vanguard', price: 0, armor: 0x1e293b, plate: 0x0f172a, trim: 0x0284c7, visor: 0x38bdf8, suit: 0x334155, swatch: 'linear-gradient(135deg,#0284c7,#1e293b)' },
@@ -3554,9 +3555,20 @@
           });
           const data = await res.json();
           if (data && data.code === 200) return data.data;
-          return { _error: (data && data.errorMessage) || 'PlayFab error' };
+          let detailStr = '';
+          if (data && data.errorDetails && typeof data.errorDetails === 'object') {
+            detailStr = Object.entries(data.errorDetails)
+              .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
+              .join(' | ');
+          }
+          const codeTxt = (data && data.errorCode) ? ` [Code ${data.errorCode}]` : '';
+          const msg = ((data && data.errorMessage) || 'PlayFab error') + codeTxt + (detailStr ? ` — ${detailStr}` : '');
+          console.warn('[NIGHTFORT PlayFab]', endpoint, msg, data);
+          return { _error: msg, _code: data && data.errorCode };
         } catch (e) {
-          return null; // Offline / blocked preview fallback
+          const msg = `Network blocked/offline (${e && e.message ? e.message : 'fetch failed'})`;
+          console.warn('[NIGHTFORT PlayFab]', endpoint, msg);
+          return { _error: msg, _netError: true };
         }
       }
 
@@ -4020,11 +4032,11 @@
           dot.style.boxShadow = cloudLive ? '0 0 8px rgba(74, 222, 128, 0.9)' : 'none';
           dot.title = cloudLive
             ? (photonChatConnected ? 'PlayFab + Photon Chat connected' : 'PlayFab connected')
-            : 'Not connected to PlayFab (sign in again or check VPN / ad-blocker)';
+            : (lastPlayFabError || 'Not connected to PlayFab (sign in again or check VPN / ad-blocker)');
         }
         const st = cloudLive
           ? (photonChatConnected ? 'Connected (PlayFab + Photon)' : 'Connected (PlayFab)')
-          : 'Local Mode';
+          : (lastPlayFabError ? `Local Mode (${lastPlayFabError})` : 'Local Mode');
         const s1 = document.getElementById('mp-status-friends');
         const s2 = document.getElementById('mp-status-settings');
         if (s1) { s1.textContent = st; s1.style.color = cloudLive ? '#4ade80' : '#f59e0b'; }
@@ -5963,6 +5975,7 @@
         elAuthErr.textContent = '';
         document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.auth === mode));
         elAuthPass.style.display = mode === 'guest' ? 'none' : 'block';
+        elAuthPass.placeholder = mode === 'create' ? 'Password (6+ chars)' : 'Password';
         elAuthUser.placeholder = mode === 'guest'
           ? 'Guest username (optional)'
           : 'Username (3–18 chars)';
@@ -6007,23 +6020,30 @@
             CreateAccount: true
           });
           if (pfGuest && !pfGuest._error && pfGuest.SessionTicket) {
+            lastPlayFabError = '';
             playfabSessionTicket = pfGuest.SessionTicket;
             playfabId = pfGuest.PlayFabId;
             await playfabPost('UpdateUserTitleDisplayName', { DisplayName: gName });
             await syncPlayFabUserData();
             await loadPlayFabUserData();
             updateBackendDot();
+          } else if (pfGuest && pfGuest._error) {
+            lastPlayFabError = pfGuest._error;
           }
           persistAccount();
           applyUserToLobby();
           renderSkinsUI();
           elAuth.classList.add('hidden');
-          showToast(playfabSessionTicket ? `Cloud Guest: ${gName}` : `Local mode — PlayFab unreachable`);
+          showToast(playfabSessionTicket ? `Cloud Guest: ${gName}` : `PlayFab Error: ${lastPlayFabError || 'Unknown'}`);
           return;
         }
 
         if (rawUser.length < 3 || rawUser.length > 18) {
           elAuthErr.textContent = 'Username must be 3–18 characters.';
+          return;
+        }
+        if (authMode === 'create' && pass.length < 6) {
+          elAuthErr.textContent = 'Password must be at least 6 characters for PlayFab.';
           return;
         }
         if (pass.length < 4) {
@@ -6058,10 +6078,13 @@
             RequireBothUsernameAndEmail: false
           });
           if (pfReg && pfReg._error) {
+            lastPlayFabError = pfReg._error;
             elAuthErr.textContent = pfReg._error;
+            updateBackendDot();
             return;
           }
           if (pfReg && !pfReg._error && pfReg.SessionTicket) {
+            lastPlayFabError = '';
             playfabSessionTicket = pfReg.SessionTicket;
             playfabId = pfReg.PlayFabId;
             await playfabPost('UpdateUserTitleDisplayName', { DisplayName: rawUser });
@@ -6084,6 +6107,7 @@
             Password: pass
           });
           if (pfLogin && !pfLogin._error && pfLogin.SessionTicket) {
+            lastPlayFabError = '';
             playfabSessionTicket = pfLogin.SessionTicket;
             playfabId = pfLogin.PlayFabId;
             currentUser = { username: rawUser, isGuest: false, friends: [] };
