@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.18 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.21 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2663,7 +2663,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.18</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.21</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -2676,7 +2676,7 @@
           <svg viewBox="0 0 24 24" width="14" height="14" fill="#facc15" style="vertical-align:-2px;"><path d="M2 18L4 7l5 4 3-6 3 6 5-4 2 11H2z"/></svg>
           <span id="lobby-top-user">GUEST</span>
         </button>
-        <div class="fn-currency" title="Best Score">
+        <div class="fn-currency" id="btn-test-add-nb" role="button" tabindex="0" style="cursor:pointer;" title="Click for +100 Nightbucks (test)">
           <span class="fn-coin">N</span>
           <span id="lobby-best">0</span>
         </div>
@@ -4104,6 +4104,118 @@
 
       pBodyRoot.add(pPelvis, pBelt, pBuckle, pTorso, pVestFront, pVestBack, pChestCore, pCollar, pPack, pPackStrip, pPackCan, pAntenna, pAntTip, pHeadGroup);
       playerMesh.add(pBodyRoot, pLegL, pLegR, pArmLPivot, pRightArmPivot);
+
+      // Custom 3D Renegade Raider Kit (Season 1 Aviator — animated, NO T-pose)
+      const rrLeather = new THREE.MeshStandardMaterial({ color: 0x6b533e, roughness: 0.78, metalness: 0.08 });
+      const rrLeatherDk = new THREE.MeshStandardMaterial({ color: 0x26201b, roughness: 0.85, metalness: 0.05 });
+      const rrRust = new THREE.MeshStandardMaterial({ color: 0x8e3523, roughness: 0.55, metalness: 0.18 });
+      const rrCharcoal = new THREE.MeshStandardMaterial({ color: 0x2c2a29, roughness: 0.82, metalness: 0.1 });
+      const rrSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.35, metalness: 0.78 });
+      const rrLens = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.15, metalness: 0.65 });
+      const rrSkin = new THREE.MeshStandardMaterial({ color: 0xc68e63, roughness: 0.72, metalness: 0.04 });
+      const rrHair = new THREE.MeshStandardMaterial({ color: 0x1e1b18, roughness: 0.9, metalness: 0.05 });
+      const rrWrap = new THREE.MeshStandardMaterial({ color: 0x5c4733, roughness: 0.88, metalness: 0.04 });
+
+      const renegadeHeadGroup = new THREE.Group();
+      renegadeHeadGroup.visible = false;
+      // Aviator leather cap dome
+      const rrCap = new THREE.Mesh(new THREE.BoxGeometry(0.365, 0.135, 0.365), rrLeather);
+      rrCap.position.set(0, 0.31, 0.01);
+      // Dark center strap over crown
+      const rrCapStrap = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.145, 0.38), rrLeatherDk);
+      rrCapStrap.position.set(0, 0.315, 0.01);
+      // Back helmet flap + small dark bun/hair tuft tucked left
+      const rrCapBack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.25, 0.1), rrLeather);
+      rrCapBack.position.set(0, 0.18, 0.145);
+      const rrHairTuft = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.12), rrHair);
+      rrHairTuft.position.set(-0.14, 0.05, 0.14);
+      // Side ear flaps hanging down
+      [-0.18, 0.18].forEach(ex => {
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.28, 0.22), rrLeather);
+        flap.position.set(ex, 0.12, 0.02);
+        const flapTrim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.14), rrRust);
+        flapTrim.position.set(ex, 0.23, 0.04);
+        renegadeHeadGroup.add(flap, flapTrim);
+      });
+      // Chunky metallic aviator goggles on forehead
+      const rrGogBand = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.048, 0.35), rrLeatherDk);
+      rrGogBand.position.set(0, 0.295, 0.0);
+      [-0.085, 0.085].forEach(gx => {
+        const gFrame = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.095, 0.065), rrSteel);
+        gFrame.position.set(gx, 0.295, -0.182);
+        const gLens = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.068, 0.072), rrLens);
+        gLens.position.set(gx, 0.295, -0.185);
+        renegadeHeadGroup.add(gFrame, gLens);
+      });
+      const rrGogBridge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.032, 0.06), rrSteel);
+      rrGogBridge.position.set(0, 0.295, -0.185);
+      // Black war-paint stripe across nose/cheeks + vertical chin mark
+      const rrPaintNose = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.015), rrHair);
+      rrPaintNose.position.set(0, 0.128, -0.167);
+      const rrPaintChin = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.068, 0.015), rrHair);
+      rrPaintChin.position.set(0, 0.028, -0.164);
+      renegadeHeadGroup.add(rrCap, rrCapStrap, rrCapBack, rrHairTuft, rrGogBand, rrGogBridge, rrPaintNose, rrPaintChin);
+      pHeadGroup.add(renegadeHeadGroup);
+
+      const renegadeBodyGroup = new THREE.Group();
+      renegadeBodyGroup.visible = false;
+      // Rust-red armored chestplate & ribbed dark charcoal midriff
+      const rrChest = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.3, 0.365), rrRust);
+      rrChest.position.set(0, 1.4, -0.01);
+      const rrMidriff = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.28, 0.35), rrCharcoal);
+      rrMidriff.position.set(0, 1.13, -0.01);
+      // Shoulder harness straps
+      [-0.17, 0.17].forEach(sx => {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.42, 0.385), rrLeatherDk);
+        strap.position.set(sx, 1.38, -0.01);
+        renegadeBodyGroup.add(strap);
+      });
+      // Silver dog tags on neck
+      const rrTag1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, 0.018), rrSteel);
+      rrTag1.position.set(-0.02, 1.49, -0.2);
+      rrTag1.rotation.z = 0.15;
+      const rrTag2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, 0.018), rrSteel);
+      rrTag2.position.set(0.025, 1.475, -0.205);
+      rrTag2.rotation.z = -0.12;
+      // Studded dark utility belt
+      const rrBelt = new THREE.Mesh(new THREE.BoxGeometry(0.59, 0.085, 0.39), rrLeatherDk);
+      rrBelt.position.set(0, 0.99, 0);
+      const rrBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.088, 0.04), rrSteel);
+      rrBuckle.position.set(0, 0.99, -0.2);
+      renegadeBodyGroup.add(rrChest, rrMidriff, rrTag1, rrTag2, rrBelt, rrBuckle);
+      pBodyRoot.add(renegadeBodyGroup);
+
+      // Leg armor accents (left red laced thigh plate + knee pad, right double straps)
+      const rrLegLPlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.25, 0.25), rrRust);
+      rrLegLPlate.position.set(0, -0.22, -0.01);
+      rrLegLPlate.visible = false;
+      const rrKneePad = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.13, 0.06), rrCharcoal);
+      rrKneePad.position.set(0, -0.45, -0.12);
+      rrKneePad.visible = false;
+      pLegL.add(rrLegLPlate, rrKneePad);
+
+      const rrStrap1 = new THREE.Mesh(new THREE.BoxGeometry(0.245, 0.045, 0.255), rrLeatherDk);
+      rrStrap1.position.set(0, -0.18, 0);
+      rrStrap1.visible = false;
+      const rrStrap2 = new THREE.Mesh(new THREE.BoxGeometry(0.245, 0.045, 0.255), rrLeatherDk);
+      rrStrap2.position.set(0, -0.32, 0);
+      rrStrap2.visible = false;
+      pLegR.add(rrStrap1, rrStrap2);
+
+      // Bare tan arm overlays + right armband + left forearm wrap
+      const rrArmBand = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.065, 0.2), rrLeatherDk);
+      rrArmBand.position.set(0, -0.16, 0);
+      rrArmBand.visible = false;
+      const rrWristBracer = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.13, 0.195), rrCharcoal);
+      rrWristBracer.position.set(0, -0.42, 0);
+      rrWristBracer.visible = false;
+      pRightArmPivot.add(rrArmBand, rrWristBracer);
+
+      const rrForearmWrap = new THREE.Mesh(new THREE.BoxGeometry(0.195, 0.22, 0.195), rrWrap);
+      rrForearmWrap.position.set(0, -0.36, 0);
+      rrForearmWrap.visible = false;
+      pArmLPivot.add(rrForearmWrap);
+
       scene.add(playerMesh);
 
       const jonesyModel = null;
@@ -4320,7 +4432,8 @@
         { id: 'neon',     name: 'Neon Pulse',    price: 200, rarity: 'uncommon', sub: 'Uncommon Outfit',    armor: 0x1e293b, plate: 0x0f172a, trim: 0x4ade80, visor: 0x86efac, suit: 0x14532d, swatch: 'linear-gradient(135deg,#4ade80,#14532d)' },
         { id: 'shadow',   name: 'Shadow Strike', price: 250, rarity: 'rare',     sub: 'Rare Outfit',        armor: 0x09090b, plate: 0x18181b, trim: 0xdc2626, visor: 0xff3b3b, suit: 0x27272a, swatch: 'linear-gradient(135deg,#dc2626,#09090b)' },
         { id: 'solar',    name: 'Solar Drift',   price: 400, rarity: 'rare',     sub: 'Season Level 5',     armor: 0xf1f5f9, plate: 0xcbd5e1, trim: 0xf59e0b, visor: 0xfde047, suit: 0x475569, swatch: 'linear-gradient(135deg,#f59e0b,#f8fafc)' },
-        { id: 'emerald',  name: 'Emerald Viper', price: 600, rarity: 'epic',     sub: 'Epic Outfit',        armor: 0x064e3b, plate: 0x022c22, trim: 0x10b981, visor: 0x4ade80, suit: 0x1f2937, swatch: 'linear-gradient(135deg,#10b981,#064e3b)' }
+        { id: 'emerald',  name: 'Emerald Viper', price: 600, rarity: 'epic',     sub: 'Epic Outfit',        armor: 0x064e3b, plate: 0x022c22, trim: 0x10b981, visor: 0x4ade80, suit: 0x1f2937, swatch: 'linear-gradient(135deg,#10b981,#064e3b)' },
+        { id: 'renegade', name: 'Renegade Raider', price: 800, rarity: 'epic',   sub: 'Season 1 Classic',   armor: 0x8e3523, plate: 0x2c2a29, trim: 0x6b533e, visor: 0xcbd5e1, suit: 0x524536, swatch: 'linear-gradient(135deg,#8e3523,#6b533e)' }
       ];
 
       async function purchaseOrEquipSkin(skinId) {
@@ -4547,6 +4660,37 @@
           chestDetail = `
             <path d="M56 72 l14 20 l14 -20" fill="none" stroke="${trim}" stroke-width="3.5"/>
             <rect x="64" y="92" width="12" height="10" rx="2" fill="${visor}"/>`;
+        } else if (sk.id === 'renegade') {
+          // Renegade Raider: Season 1 leather aviator helmet, goggles, war paint, dog tags & rust chestplate
+          headSvg = `
+            <rect x="61" y="52" width="18" height="12" rx="3" fill="#c68e63"/>
+            <path d="M44 34 c0 -20 52 -20 52 0 v24 l-6 4 v-16 h-40 v16 l-6 -4 z" fill="#6b533e" stroke="#26201b" stroke-width="1.6"/>
+            <rect x="66" y="15" width="8" height="16" rx="2" fill="#26201b"/>
+            <path d="M48 36 c0 -12 44 -12 44 0 v13 c0 9 -7 14 -22 14 s-22 -5 -22 -14 z" fill="#c68e63" stroke="#26201b" stroke-width="1.3"/>
+            <rect x="44" y="21" width="52" height="14" rx="4" fill="#26201b"/>
+            <rect x="46" y="20" width="21" height="13" rx="3" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2"/>
+            <rect x="73" y="20" width="21" height="13" rx="3" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2"/>
+            <path d="M49 23 h8 l-4 7 h-4 z" fill="#cbd5e1" opacity="0.45"/>
+            <path d="M76 23 h8 l-4 7 h-4 z" fill="#cbd5e1" opacity="0.45"/>
+            <rect x="67" y="24" width="6" height="4" fill="#94a3b8"/>
+            <circle cx="59" cy="40" r="2.2" fill="#1e1b18"/>
+            <circle cx="81" cy="40" r="2.2" fill="#1e1b18"/>
+            <line x1="51" y1="45" x2="89" y2="45" stroke="#1e1b18" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="70" y1="53" x2="70" y2="61" stroke="#1e1b18" stroke-width="3"/>
+            <path d="M88 53 q10 5 4 12 q-6 -1 -8 -7 z" fill="#1e1b18"/>
+            <path d="M65 58 l1 10 l4 2 l4 -2 l1 -10" fill="none" stroke="#94a3b8" stroke-width="1.2"/>
+            <rect x="66" y="67" width="4" height="6" rx="1" fill="#cbd5e1" transform="rotate(-10 68 70)"/>
+            <rect x="71" y="67" width="4" height="6" rx="1" fill="#cbd5e1" transform="rotate(8 73 70)"/>`;
+          chestDetail = `
+            <rect x="46" y="68" width="48" height="24" rx="5" fill="#8e3523" stroke="#26201b" stroke-width="1.4"/>
+            <rect x="48" y="90" width="44" height="20" rx="2" fill="#2c2a29"/>
+            <line x1="51" y1="68" x2="51" y2="96" stroke="#26201b" stroke-width="3.2"/>
+            <line x1="89" y1="68" x2="89" y2="96" stroke="#26201b" stroke-width="3.2"/>
+            <rect x="46" y="109" width="48" height="7" rx="1.5" fill="#26201b"/>
+            <rect x="65" y="108" width="10" height="9" rx="1.5" fill="#64748b"/>
+            <path d="M74 121 h18 l-2 22 h-14 z" fill="#8e3523" stroke="#26201b" stroke-width="1.2"/>
+            <rect x="46" y="128" width="18" height="3.5" fill="#26201b"/>
+            <rect x="46" y="137" width="18" height="3.5" fill="#26201b"/>`;
         } else {
           // Emerald Viper: hooded forest ranger with bandana & targeting monocle
           headSvg = `
@@ -4631,12 +4775,14 @@
         const sShadow = SKINS.find(s => s.id === 'shadow');
         const sSolar = SKINS.find(s => s.id === 'solar');
         const sEmerald = SKINS.find(s => s.id === 'emerald');
-        grid.style.gridTemplateColumns = '';
+        const sRenegade = SKINS.find(s => s.id === 'renegade');
+        grid.style.gridTemplateColumns = 'repeat(auto-fit, minmax(175px, 1fr))';
         grid.innerHTML = `
           <div class="shop-stack">
             ${cardHtml(sNeon, false)}
             ${cardHtml(sShadow, false)}
           </div>
+          ${cardHtml(sRenegade, true)}
           ${cardHtml(sSolar, true)}
           ${cardHtml(sEmerald, true)}
         `;
@@ -4685,6 +4831,22 @@
         pSuit.color.setHex(sk.suit);
         pVisor.color.setHex(sk.visor);
         pVisor.emissive.setHex(sk.visor);
+        const isRR = sk.id === 'renegade';
+        if (typeof renegadeHeadGroup !== 'undefined') renegadeHeadGroup.visible = isRR;
+        if (typeof renegadeBodyGroup !== 'undefined') renegadeBodyGroup.visible = isRR;
+        if (typeof rrLegLPlate !== 'undefined') rrLegLPlate.visible = isRR;
+        if (typeof rrKneePad !== 'undefined') rrKneePad.visible = isRR;
+        if (typeof rrStrap1 !== 'undefined') rrStrap1.visible = isRR;
+        if (typeof rrStrap2 !== 'undefined') rrStrap2.visible = isRR;
+        if (typeof rrArmBand !== 'undefined') rrArmBand.visible = isRR;
+        if (typeof rrWristBracer !== 'undefined') rrWristBracer.visible = isRR;
+        if (typeof rrForearmWrap !== 'undefined') rrForearmWrap.visible = isRR;
+        if (typeof pHairTop !== 'undefined') pHairTop.visible = !isRR;
+        if (typeof pHairQuiff !== 'undefined') pHairQuiff.visible = !isRR;
+        if (typeof pHairBack !== 'undefined') pHairBack.visible = !isRR;
+        if (typeof pVestFront !== 'undefined') pVestFront.visible = !isRR;
+        if (typeof pChestCore !== 'undefined') pChestCore.visible = !isRR;
+        if (typeof pScarf !== 'undefined') pScarf.visible = !isRR;
       }
 
       function renderSkinsUI() {
@@ -5006,13 +5168,15 @@
           const qs = 'username=' + encodeURIComponent(auth.username) + '&token=' + encodeURIComponent(auth.token);
           photonChatClient.setCustomAuthentication(qs, window.Photon.LoadBalancing.Constants.CustomAuthenticationType.Custom);
           photonChatClient.setUserId(auth.username);
+          let _lastChatStateName = 'Init';
           photonChatClient.onError = (code, msg) => {
-            console.warn('[NIGHTFORT Photon Chat Error]', code, msg);
+            console.warn('[NIGHTFORT Photon Chat Error]', code, msg, 'state:', _lastChatStateName);
             photonChatConnected = false;
-            updatePhotonChatStatus(msg ? `Error ${code}: ${msg}` : `Error ${code}`);
+            updatePhotonChatStatus(msg ? `Error ${code} (${_lastChatStateName}): ${msg}` : `Error ${code} (${_lastChatStateName})`);
           };
           photonChatClient.onStateChange = (st) => {
             const CS = window.Photon.Chat.ChatClient.ChatState;
+            for (const k in CS) { if (CS[k] === st) { _lastChatStateName = k; break; } }
             if (st === CS.ConnectedToFrontEnd) {
               photonChatConnected = true;
               photonChatClient.subscribe([PHOTON_CHAT_CHANNEL]);
@@ -5049,6 +5213,13 @@
               appendChatMessage(sId || 'Player', rawM, false);
             }
           };
+          try {
+            if (typeof photonChatClient.setNameServerAddress === 'function') {
+              photonChatClient.setNameServerAddress('wss://ns.photonengine.io:19093');
+            } else {
+              photonChatClient.nameServerAddress = 'wss://ns.photonengine.io:19093';
+            }
+          } catch (e) {}
           updatePhotonChatStatus('Connecting...');
           photonChatClient.connectToRegionFrontEnd(MULTIPLAYER_CONFIG.PHOTON_CHAT_REGION || 'asia');
         } catch (e) {
@@ -6330,7 +6501,7 @@
               bot.team = 'enemy';
             }
           }
-          while (state.pickups.length < 4) spawnPickup(Math.random() > 0.45 ? 'health' : 'ammo');
+          while (state.pickups.length < 4) spawnPickup(Math.random() > 0.45 ? 'health' : 'shield');
           updateHud();
           return;
         }
@@ -6354,7 +6525,7 @@
 
         // Spawn 2 pickups per wave if fewer than 4 active
         while (state.pickups.length < 4) {
-          spawnPickup(Math.random() > 0.45 ? 'health' : 'ammo');
+          spawnPickup(Math.random() > 0.45 ? 'health' : 'shield');
         }
         updateHud();
       }
@@ -6373,18 +6544,95 @@
       function spawnPickup(kind) {
         const spot = PICKUP_SPOTS[Math.floor(Math.random() * PICKUP_SPOTS.length)].clone();
         spot.x += (Math.random() - 0.5) * 2.2;
-        const color = kind === 'health' ? 0x22c55e : 0x38bdf8;
         const group = new THREE.Group();
-        const box = new THREE.Mesh(
-          new THREE.BoxGeometry(0.6, 0.6, 0.6),
-          new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.25 })
-        );
+        const ringColor = kind === 'health' ? 0xef4444 : 0x38bdf8;
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(0.55, 0.04, 8, 24),
-          new THREE.MeshBasicMaterial({ color })
+          new THREE.TorusGeometry(0.58, 0.042, 8, 28),
+          new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.85 })
         );
         ring.rotation.x = Math.PI / 2;
-        group.add(box, ring);
+        ring.position.y = -0.32;
+        group.add(ring);
+
+        if (kind === 'health') {
+          // 3D Fortnite Medkit: off-white rounded case, red wrap band, white cross, black zipper, pull tab
+          const mkWhite = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.32, metalness: 0.08 });
+          const mkRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0x7f1d1d, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.08 });
+          const mkBlack = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.45 });
+          const mkGroup = new THREE.Group();
+
+          const body = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.44, 0.48), mkWhite);
+          body.castShadow = true;
+          // Rounded top lid curve
+          const topCap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.76, 12), mkWhite);
+          topCap.rotation.z = Math.PI / 2;
+          topCap.scale.set(0.32, 1, 1);
+          topCap.position.y = 0.2;
+          // Bold red center band wrapping the case
+          const redBand = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.46, 0.50), mkRed);
+          const redCap = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.42, 12), mkRed);
+          redCap.rotation.z = Math.PI / 2;
+          redCap.scale.set(0.33, 1, 1);
+          redCap.position.y = 0.2;
+          // Crisp white + cross on top
+          const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.04, 0.075), mkWhite);
+          crossH.position.set(0, 0.29, 0);
+          const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.04, 0.22), mkWhite);
+          crossV.position.set(0, 0.29, 0);
+          // Black zipper seam around middle
+          const zip = new THREE.Mesh(new THREE.BoxGeometry(0.785, 0.055, 0.508), mkBlack);
+          zip.position.y = -0.02;
+          // White fabric pull tab hanging down on front left
+          const tab = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.03), mkWhite);
+          tab.position.set(-0.22, -0.1, 0.265);
+          tab.rotation.x = -0.25;
+
+          mkGroup.add(body, topCap, redBand, redCap, crossH, crossV, zip, tab);
+          mkGroup.rotation.set(0.14, 0.4, -0.08);
+          group.add(mkGroup);
+        } else {
+          // 3D Fortnite Big Shield Potion: translucent glass bulb, cyan-blue liquid, ice crystals, silver flip lid & purple ribbon
+          const spGlass = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.34, roughness: 0.08, metalness: 0.2 });
+          const spLiqTop = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.72, roughness: 0.15 });
+          const spLiqBot = new THREE.MeshStandardMaterial({ color: 0x2563eb, emissive: 0x1d4ed8, emissiveIntensity: 0.65, roughness: 0.15 });
+          const spIce = new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x7dd3fc, emissiveIntensity: 0.5, roughness: 0.12 });
+          const spLid = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.78 });
+          const spLidTop = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.4, metalness: 0.5 });
+          const spRibbon = new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.65, metalness: 0.15 });
+          const spGroup = new THREE.Group();
+
+          const jar = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), spGlass);
+          jar.scale.set(1.06, 0.96, 1.06);
+          const liqBot = new THREE.Mesh(new THREE.SphereGeometry(0.285, 14, 10, 0, Math.PI * 2, Math.PI * 0.42, Math.PI * 0.58), spLiqBot);
+          const liqTop = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.28, 0.04, 14), spLiqTop);
+          liqTop.position.y = 0.045;
+          // Floating ice shards/bubbles inside shield liquid
+          [[-0.1, -0.04, 0.12], [0.11, -0.1, 0.06], [0.02, -0.15, -0.11], [-0.08, -0.14, -0.08]].forEach(([ix, iy, iz]) => {
+            const shard = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.055, 0.05), spIce);
+            shard.position.set(ix, iy, iz);
+            shard.rotation.set(ix * 4, iy * 5, iz * 3);
+            spGroup.add(shard);
+          });
+          // Wide silver flip-top lid & latch
+          const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.09, 14), spLid);
+          collar.position.y = 0.25;
+          const lidCap = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.08, 14), spLidTop);
+          lidCap.position.y = 0.315;
+          const latch = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.12, 0.05), spLid);
+          latch.position.set(-0.23, 0.28, 0);
+          latch.rotation.z = 0.35;
+          // Dark purple ribbon tie knot on side
+          const knot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), spRibbon);
+          knot.position.set(0.22, 0.17, 0.08);
+          const tail = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.16, 0.03), spRibbon);
+          tail.position.set(0.26, 0.08, 0.1);
+          tail.rotation.z = 0.35;
+
+          spGroup.add(jar, liqBot, liqTop, collar, lidCap, latch, knot, tail);
+          spGroup.rotation.z = -0.35;
+          group.add(spGroup);
+        }
+
         group.position.copy(spot);
         scene.add(group);
         state.pickups.push({ kind, group, baseY: spot.y, t: Math.random() * 6 });
@@ -7323,24 +7571,17 @@
           p.group.rotation.y += dt * 1.8;
           p.group.position.y = p.baseY + Math.sin(p.t * 3) * 0.14;
           if (p.group.position.distanceTo(state.pos.clone().add(new THREE.Vector3(0, 0.8, 0))) < 1.65) {
-            if (p.kind === 'health' && (state.hp < state.maxHp || state.shield < state.maxShield)) {
-              if (state.hp < state.maxHp) {
-                state.hp = Math.min(state.maxHp, state.hp + 35);
-                addKillFeed('+35 HEALTH', false);
-              } else {
-                state.shield = Math.min(state.maxShield, state.shield + 35);
-                addKillFeed('+35 SHIELD', false);
-              }
+            if (p.kind === 'health' && state.hp < state.maxHp) {
+              state.hp = Math.min(state.maxHp, state.hp + 50);
+              addKillFeed('+50 MEDKIT', false);
               AudioSys.pickup(true);
               scene.remove(p.group);
               state.pickups.splice(i, 1);
               updateHud();
-            } else if (p.kind === 'ammo') {
-              WEAPONS.forEach((w, wi) => {
-                state.reserve[wi] = Math.min(w.reserveMax, state.reserve[wi] + w.magSize);
-              });
+            } else if (p.kind === 'shield' && state.shield < state.maxShield) {
+              state.shield = Math.min(state.maxShield, state.shield + 50);
+              addKillFeed('+50 SHIELD POTION', false);
               AudioSys.pickup(false);
-              addKillFeed('+AMMO RESUPPLY', false);
               scene.remove(p.group);
               state.pickups.splice(i, 1);
               updateHud();
@@ -8329,6 +8570,20 @@
         renderSkinsUI();
         renderBannerCustomizerUI();
         wireEditBannerModal();
+        const _nbBtn = document.getElementById('btn-test-add-nb');
+        if (_nbBtn) _nbBtn.addEventListener('click', () => {
+          careerStats.nightbucks = (careerStats.nightbucks || 0) + 100;
+          saveCareerStats();
+          if (typeof playfabSessionTicket !== 'undefined' && playfabSessionTicket) {
+            playfabPost('AddUserVirtualCurrency', { VirtualCurrency: 'NB', Amount: 100 });
+            syncPlayFabUserData();
+          }
+          if (typeof renderShopUI === 'function') renderShopUI();
+          if (typeof renderSkinsUI === 'function') renderSkinsUI();
+          const lbEl = document.getElementById('lobby-best');
+          if (lbEl) lbEl.textContent = careerStats.nightbucks;
+          showToast('+100 N (test)');
+        });
         const _bShield = document.getElementById('lobby-banner-shield');
         if (_bShield) _bShield.addEventListener('click', openEditBannerModal);
         const _lPrev = document.getElementById('locker-banner-preview');
