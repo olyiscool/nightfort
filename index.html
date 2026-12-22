@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.41 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.43 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2722,7 +2722,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.41</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.43</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -4507,8 +4507,10 @@
       function updateRenegade3dAnim(t, dt) {
         if (!renegade3dRoot || !renegade3dRoot.visible) return;
         const inGame = state.phase === 'playing';
-        const airborne = inGame && !state.grounded;
-        const moving = inGame && !airborne && Math.hypot(state.vel.x, state.vel.z) > 0.5;
+        const sliding = inGame && !!(state.slideTimer && state.slideTimer > 0);
+        const airborne = inGame && !state.grounded && !sliding;
+        const moving = inGame && !airborne && !sliding && Math.hypot(state.vel.x, state.vel.z) > 0.5;
+        renegade3dRoot.position.y = sliding ? -0.44 : 0;
         const sprinting = moving && state.sprinting;
         const breath = Math.sin(t * 2.1);
 
@@ -4517,7 +4519,17 @@
         rrPose('spine2', 0.0, 0.0, 0.0);
         rrPose('head', 0.0, 0.0, 0.0);
 
-        if (airborne) {
+        if (sliding) {
+          // Low tactical slide pose for Renegade Raider 3D
+          rrPose('uArmR', 0.0, 0.22, -1.08);
+          rrPose('lArmR', 0.0, 0.25, -0.32);
+          rrPose('uArmL', 0.0, 0.55, -0.95);
+          rrPose('lArmL', 0.0, 0.38, -0.42);
+          rrPose('thighR', 0.0, 0.0, 1.05);
+          rrPose('calfR', 0.0, 0.0, -0.18);
+          rrPose('thighL', 0.0, 0.0, -0.42);
+          rrPose('calfL', 0.0, 0.0, -1.05);
+        } else if (airborne) {
           // Mid-air jump pose: arms raised gripping weapon forward, lead knee tucked up
           rrPose('uArmR', 0.0, 0.22, -1.16);
           rrPose('lArmR', 0.0, 0.26, -0.32);
@@ -5283,6 +5295,11 @@
         pVisor.emissive.setHex(sk.visor);
         const isRR = sk.id === 'renegade';
         const isVanguardBot = sk.id === 'neon';
+        pArmor.metalness = isVanguardBot ? 0.78 : 0.35;
+        pArmor.roughness = isVanguardBot ? 0.28 : 0.42;
+        pPlate.metalness = isVanguardBot ? 0.85 : 0.45;
+        pPlate.roughness = isVanguardBot ? 0.22 : 0.38;
+        pVisor.emissiveIntensity = isVanguardBot ? 1.15 : 0.65;
         if (typeof renegadeHeadGroup !== 'undefined') renegadeHeadGroup.visible = isRR;
         if (typeof vanguardBotHeadGroup !== 'undefined') vanguardBotHeadGroup.visible = isVanguardBot;
         if (typeof pHeadGroup !== 'undefined') {
@@ -5547,6 +5564,46 @@
         if (data && !data._error && data.Data) {
           try {
             if (data.Data.nightbucks) careerStats.nightbucks = parseInt(data.Data.nightbucks.Value, 10) || 250;
+            // Reconcile Player Data Nightbucks with authoritative PlayFab Virtual Currency (NB) if present
+            if (typeof playfabPost === 'function') {
+              playfabPost('GetUserInventory', {}).then(inv => {
+                if (inv && !inv._error) {
+                  if (inv.VirtualCurrency && typeof inv.VirtualCurrency.NB === 'number') {
+                    lastSyncedNB = inv.VirtualCurrency.NB;
+                    const diff = (careerStats.nightbucks || 0) - inv.VirtualCurrency.NB;
+                    if (diff === 0) {
+                      // In sync
+                    } else if (diff < 0) {
+                      // Real PlayFab balance is higher -> update local & Player Data to match
+                      careerStats.nightbucks = inv.VirtualCurrency.NB;
+                      saveCareerStats();
+                      const lbEl = document.getElementById('lobby-best');
+                      if (lbEl) lbEl.textContent = careerStats.nightbucks;
+                      if (typeof renderShopUI === 'function') renderShopUI();
+                      if (typeof renderSkinsUI === 'function') renderSkinsUI();
+                    }
+                  }
+                  if (Array.isArray(inv.Inventory)) {
+                    let changed = false;
+                    inv.Inventory.forEach(it => {
+                      if (it.ItemId && it.ItemId.startsWith('skin_')) {
+                        const sid = it.ItemId.slice(5);
+                        if (!unlockedSkins.includes(sid) && SKINS.some(x => x.id === sid)) {
+                          unlockedSkins.push(sid);
+                          changed = true;
+                        }
+                      }
+                    });
+                    if (changed) {
+                      saveSkins();
+                      if (typeof renderSkinsUI === 'function') renderSkinsUI();
+                      if (typeof renderShopUI === 'function') renderShopUI();
+                    }
+                  }
+                }
+              });
+            }
+            if (typeof uploadPlayFabStats === 'function') uploadPlayFabStats(false);
             if (data.Data.unlockedSkins) unlockedSkins = JSON.parse(data.Data.unlockedSkins.Value) || ['vanguard'];
             if (data.Data.selectedBannerIcon) selectedBannerIcon = data.Data.selectedBannerIcon.Value || 'star';
             if (data.Data.selectedBannerColor) selectedBannerColor = data.Data.selectedBannerColor.Value || '#facc15';
@@ -6320,6 +6377,43 @@
         };
       }
 
+      function hidePartyPopup() {
+        const p = document.getElementById('party-invite-popup');
+        if (p) p.classList.add('hidden');
+      }
+      function showPartyPopup(inv) {
+        if (!inv || !currentUser) return;
+        const p = document.getElementById('party-invite-popup');
+        const t = document.getElementById('party-invite-text');
+        if (!p || !t) return;
+        t.textContent = `${inv.from} invited you to their party!`;
+        p.classList.remove('hidden');
+        const btnA = document.getElementById('btn-pip-accept');
+        const btnD = document.getElementById('btn-pip-decline');
+        if (btnA) btnA.onclick = () => acceptPartyInvite(inv);
+        if (btnD) btnD.onclick = () => {
+          partyInvites = partyInvites.filter(x => x.roomId !== inv.roomId);
+          hidePartyPopup();
+          renderFriendsUI();
+        };
+      }
+      function acceptPartyInvite(inv) {
+        if (!inv || !currentUser) return;
+        partyInvites = partyInvites.filter(x => x.roomId !== inv.roomId);
+        activeParty = { roomId: inv.roomId, partner: inv.from, role: 'guest' };
+        myPartyReady = false;
+        partnerPartyReady = false;
+        hidePartyPopup();
+        if (typeof syncPartnerInLobby === 'function') syncPartnerInLobby();
+        if (typeof updateReadyButtonUI === 'function') updateReadyButtonUI();
+        sendPartySignal({ type: 'party_accept', roomId: inv.roomId, from: currentUser.username, to: inv.from });
+        if (typeof joinPhotonRealtimeRoom === 'function') joinPhotonRealtimeRoom(inv.roomId);
+        showToast(`Joined ${inv.from}'s party! Ready up to launch.`);
+        const drawer = document.getElementById('friends-drawer');
+        if (drawer) drawer.classList.remove('closed');
+        renderFriendsUI();
+      }
+
       function handleLiveEvent(msg) {
         if (!msg || !msg.type) return;
         if (msg.type.startsWith('voice_')) { handleVoiceSignal(msg); return; }
@@ -6801,7 +6895,7 @@
             : (lastPlayFabError || 'Not connected to PlayFab (sign in again or check VPN / ad-blocker)');
         }
         const st = cloudLive
-          ? (fbConnected ? 'Connected (PlayFab + Firebase)' : (photonChatConnected ? 'Connected (PlayFab + Photon)' : 'Connected (PlayFab)'))
+          ? (fbConnected ? 'Connected (PlayFab + Firebase)' : (photonChatConnected ? 'PlayFab + Photon (Firebase connecting)' : 'Connected (PlayFab)'))
           : (fbConnected ? 'Firebase Live (PlayFab offline)' : (lastPlayFabError ? `Local Mode (${lastPlayFabError})` : 'Local Mode'));
         const s1 = document.getElementById('mp-status-friends');
         const s2 = document.getElementById('mp-status-settings');
@@ -7901,6 +7995,17 @@
           pBodyRoot.position.y = Math.abs(Math.cos(state.walkTime)) * (state.sprinting ? 0.075 : 0.045);
           pBodyRoot.rotation.x = state.sprinting ? 0.1 : 0.04;
           pBodyRoot.rotation.y = -stride * 0.08;
+        } else if (state.slideTimer && state.slideTimer > 0) {
+          // Tactical 3rd-person crouch slide: drop low, lean back, right leg kicked forward, left knee tucked
+          pBodyRoot.position.y = -0.52;
+          pBodyRoot.rotation.set(0.42, 0.14, 0);
+          pLegR.rotation.x = -1.18;
+          pLegRRig.knee.rotation.x = 0.16;
+          pLegL.rotation.x = 0.58;
+          pLegLRig.knee.rotation.x = 1.18;
+          pArmLPivot.rotation.x = 0.38;
+          pArmLPivot.rotation.z = -0.25;
+          pElbowL.rotation.x = -0.65;
         } else if (!state.grounded) {
           pLegL.rotation.x = 0.42;
           pLegLRig.knee.rotation.x = 0.58;
@@ -9101,7 +9206,8 @@
             updateBackendDot();
           }
           persistAccount();
-          applyUserToLobby();
+          if (typeof initFirebaseDb === 'function') initFirebaseDb();
+        applyUserToLobby();
           renderSkinsUI();
           elAuth.classList.add('hidden');
           showToast(playfabSessionTicket ? `Online Guest: ${gName}` : `PlayFab Error: ${lastPlayFabError || 'Unknown'}`);
@@ -9572,7 +9678,6 @@
           careerStats.nightbucks = (careerStats.nightbucks || 0) + 100;
           saveCareerStats();
           if (typeof playfabSessionTicket !== 'undefined' && playfabSessionTicket) {
-            playfabPost('AddUserVirtualCurrency', { VirtualCurrency: 'NB', Amount: 100 });
             syncPlayFabUserData();
           }
           if (typeof renderShopUI === 'function') renderShopUI();
