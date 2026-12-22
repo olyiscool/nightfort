@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.40 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.41 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -2720,7 +2722,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.40</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.41</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -2842,7 +2844,7 @@
         <div class="ctrl-item"><span>Aim (ADS)</span><kbd>R / RMB</kbd></div>
         <div class="ctrl-item"><span>Reload</span><kbd>E</kbd></div>
         <div class="ctrl-item"><span>Turn Camera</span><kbd>Mouse / ← →</kbd></div>
-        <div class="ctrl-item"><span>Jump / Sprint</span><span><kbd>Space</kbd> <kbd>Shift</kbd></span></div>
+        <div class="ctrl-item"><span>Jump / Sprint / Slide</span><span><kbd>Space</kbd> <kbd>Shift</kbd> <kbd>C</kbd></span></div>
         <div class="ctrl-item"><span>Weapons</span><kbd>1 2 3 4 5</kbd></div>
       </div>
       <div style="margin-top:12px;font-size:11px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:#38bdf8;margin-bottom:6px;">Xbox Controller</div>
@@ -2850,7 +2852,7 @@
         <div class="ctrl-item"><span>Move / Sprint</span><span><kbd>LS</kbd> <kbd>L3</kbd></span></div>
         <div class="ctrl-item"><span>Look / Aim</span><kbd>RS</kbd></div>
         <div class="ctrl-item"><span>Shoot / ADS</span><span><kbd>RT</kbd> <kbd>LT</kbd></span></div>
-        <div class="ctrl-item"><span>Jump / Reload</span><span><kbd>A</kbd> <kbd>X</kbd></span></div>
+        <div class="ctrl-item"><span>Jump / Slide / Reload</span><span><kbd>A</kbd> <kbd>B</kbd> <kbd>X</kbd></span></div>
         <div class="ctrl-item"><span>Swap Weapon</span><span><kbd>Y</kbd> <kbd>LB/RB</kbd></span></div>
         <div class="ctrl-item"><span>1P/3P · Pause</span><span><kbd>R3</kbd> <kbd>Menu</kbd></span></div>
       </div>
@@ -3037,6 +3039,111 @@
         PHOTON_CHAT_REGION: 'asia'   // Sydney / Oceania (lowest ping for NZ)
       };
       const isCloudConfigured = !!(MULTIPLAYER_CONFIG.PLAYFAB_TITLE_ID && MULTIPLAYER_CONFIG.PHOTON_APP_ID);
+
+      // ============================================================
+      // FIREBASE REALTIME DATABASE (Presence, Friends, Invites, Voice)
+      // ============================================================
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyBki2AwJgcuIpglmNC6dJ8hUWy1vV0hZDE",
+        authDomain: "nightfort-dcfb8.firebaseapp.com",
+        databaseURL: "https://nightfort-dcfb8-default-rtdb.firebaseio.com",
+        projectId: "nightfort-dcfb8",
+        storageBucket: "nightfort-dcfb8.firebasestorage.app",
+        messagingSenderId: "800154662649",
+        appId: "1:800154662649:web:c3d6828111eff07ab69428"
+      };
+      let fbDb = null;
+      let fbConnected = false;
+      let fbBoundUserKey = '';
+      let fbPresenceMap = {};
+      function fbKey(name) {
+        return String(name || '').toLowerCase().replace(/[^a-z0-9_-]/g, '_').slice(0, 48);
+      }
+      function initFirebaseDb() {
+        if (fbDb) return fbDb;
+        try {
+          if (typeof firebase === 'undefined' || !firebase.initializeApp || !firebase.database) return null;
+          const app = (firebase.apps && firebase.apps.length) ? firebase.apps[0] : firebase.initializeApp(FIREBASE_CONFIG);
+          fbDb = firebase.database(app);
+          fbDb.ref('.info/connected').on('value', (snap) => {
+            fbConnected = !!snap.val();
+            if (fbConnected && currentUser) bindFirebaseForUser(currentUser.username);
+            if (typeof updateBackendDot === 'function') updateBackendDot();
+          });
+          fbDb.ref('presence').on('value', (snap) => {
+            fbPresenceMap = snap.val() || {};
+            if (currentUser && Array.isArray(currentUser.friends)) {
+              const now = Date.now();
+              currentUser.friends.forEach(f => {
+                if (f.pending) return;
+                const p = fbPresenceMap[fbKey(f.name)];
+                if (p && p.online) {
+                  f.online = true;
+                  f.lastSeen = now;
+                  f.status = p.inMatch ? 'In Match' : 'Online · Lobby';
+                } else {
+                  f.online = false;
+                  f.status = 'Offline';
+                }
+              });
+              if (typeof renderFriendsUI === 'function') renderFriendsUI();
+            }
+          });
+          return fbDb;
+        } catch (e) {
+          console.warn('[NIGHTFORT Firebase Init]', e);
+          return null;
+        }
+      }
+      function bindFirebaseForUser(username) {
+        if (!username) return;
+        const db = initFirebaseDb();
+        if (!db) return;
+        const key = fbKey(username);
+        if (!key) return;
+        try {
+          const pRef = db.ref('presence/' + key);
+          pRef.onDisconnect().remove();
+          pRef.set({ name: username, online: true, inMatch: state && state.phase === 'playing', ts: Date.now() });
+        } catch (e) {}
+        if (fbBoundUserKey === key) return;
+        if (fbBoundUserKey) {
+          try { db.ref('inbox/' + fbBoundUserKey).off(); } catch (e) {}
+        }
+        fbBoundUserKey = key;
+        try {
+          const inboxRef = db.ref('inbox/' + key);
+          inboxRef.on('child_added', (snap) => {
+            const val = snap.val();
+            if (!val || !val.type) { snap.ref.remove().catch(() => {}); return; }
+            if (val.type === 'voice_') { snap.ref.remove().catch(() => {}); return; }
+            // Keep friend_req in inbox until processed locally; remove transient signals immediately
+            if (val.type !== 'friend_req') {
+              snap.ref.remove().catch(() => {});
+            } else {
+              // Remove old duplicates after handling
+              setTimeout(() => { snap.ref.remove().catch(() => {}); }, 250);
+            }
+            if (val.type.startsWith('voice_')) {
+              handleVoiceSignal(val);
+            } else {
+              handleLiveEvent(val);
+            }
+          });
+        } catch (e) {}
+      }
+      function fbPushTo(targetName, payload) {
+        const db = initFirebaseDb();
+        if (!db || !targetName || !payload) return false;
+        const key = fbKey(targetName);
+        if (!key) return false;
+        try {
+          db.ref('inbox/' + key).push({ ...payload, _fbTs: Date.now() });
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
 
       // ============================================================
       // AUDIO ENGINE (Web Audio API Synthesized SFX)
@@ -5611,6 +5718,7 @@
         if (!activeParty || !activeParty.partner) return;
         const tagged = { ...payload, roomId: activeParty.roomId || '' };
         broadcastLive(tagged);
+        fbPushTo(activeParty.partner, tagged);
         if (photonChatConnected && photonChatClient) {
           try {
             photonChatClient.publishMessage(PHOTON_SIGNAL_CHANNEL, '__NF_VOICE__:' + JSON.stringify(tagged));
@@ -6143,6 +6251,22 @@
 
       function sendPartySignal(payload) {
         broadcastLive(payload);
+        if (payload && payload.type === 'presence' && currentUser && fbDb) {
+          try {
+            fbDb.ref('presence/' + fbKey(currentUser.username)).set({
+              name: currentUser.username,
+              online: true,
+              inMatch: !!payload.inMatch,
+              ts: Date.now()
+            });
+          } catch (e) {}
+        } else if (payload && payload.type !== 'pvp_state') {
+          if (payload.to) {
+            fbPushTo(payload.to, payload);
+          } else if (typeof activeParty !== 'undefined' && activeParty && activeParty.partner) {
+            fbPushTo(activeParty.partner, payload);
+          }
+        }
         if (photonChatConnected && photonChatClient) {
           try {
             photonChatClient.publishMessage(PHOTON_SIGNAL_CHANNEL, '__NF_PARTY__:' + JSON.stringify(payload));
@@ -6562,7 +6686,12 @@
             return;
           }
           if (f.status === 'PlayFab Friend') f.status = f.online ? 'Online · Lobby' : 'Offline';
-          if (!f.lastSeen || (nowMs - f.lastSeen > 18000)) {
+          const fbP = (typeof fbPresenceMap !== 'undefined' && fbPresenceMap) ? fbPresenceMap[fbKey(f.name)] : null;
+          if (fbP && fbP.online) {
+            f.online = true;
+            f.lastSeen = nowMs;
+            f.status = fbP.inMatch ? 'In Match' : 'Online · Lobby';
+          } else if (!f.lastSeen || (nowMs - f.lastSeen > 18000)) {
             f.online = false;
             f.status = 'Offline';
           }
@@ -6672,8 +6801,8 @@
             : (lastPlayFabError || 'Not connected to PlayFab (sign in again or check VPN / ad-blocker)');
         }
         const st = cloudLive
-          ? (photonChatConnected ? 'Connected (PlayFab + Photon)' : 'Connected (PlayFab)')
-          : (lastPlayFabError ? `Local Mode (${lastPlayFabError})` : 'Local Mode');
+          ? (fbConnected ? 'Connected (PlayFab + Firebase)' : (photonChatConnected ? 'Connected (PlayFab + Photon)' : 'Connected (PlayFab)'))
+          : (fbConnected ? 'Firebase Live (PlayFab offline)' : (lastPlayFabError ? `Local Mode (${lastPlayFabError})` : 'Local Mode'));
         const s1 = document.getElementById('mp-status-friends');
         const s2 = document.getElementById('mp-status-settings');
         if (s1) { s1.textContent = st; s1.style.color = cloudLive ? '#4ade80' : '#f59e0b'; }
@@ -6686,6 +6815,7 @@
         const top = document.getElementById('lobby-top-user');
         if (np) np.textContent = name;
         if (top) top.textContent = name;
+        if (currentUser && typeof bindFirebaseForUser === 'function') bindFirebaseForUser(currentUser.username);
         updateBackendDot();
         renderFriendsUI();
       }
@@ -7812,7 +7942,8 @@
         camera.updateProjectionMatrix();
 
         // Eye pivot
-        const eyePos = new THREE.Vector3(state.pos.x, state.pos.y + 1.66, state.pos.z);
+        const slideDip = (state.slideTimer && state.slideTimer > 0) ? Math.min(1, state.slideTimer / 0.14) * 0.66 : 0;
+        const eyePos = new THREE.Vector3(state.pos.x, state.pos.y + 1.66 - slideDip, state.pos.z);
 
         // Compute TPS over-the-shoulder offset
         const forward = new THREE.Vector3(-Math.sin(state.yaw) * Math.cos(state.pitch), Math.sin(state.pitch), -Math.cos(state.yaw) * Math.cos(state.pitch));
@@ -7933,7 +8064,29 @@
         }
 
         const wantMove = Math.hypot(moveX, moveZ) > 0.05;
-        state.sprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || gpSprint) && wantMove && !state.ads && state.sprint > 2;
+        if (typeof state.slideTimer !== 'number') state.slideTimer = 0;
+        if (typeof state.slideCooldown !== 'number') state.slideCooldown = 0;
+        if (typeof state.slideDirX !== 'number') { state.slideDirX = 0; state.slideDirZ = 0; }
+        state.slideCooldown = Math.max(0, state.slideCooldown - dt);
+        const wantSlideKey = keys['KeyC'] || keys['ControlLeft'] || keys['ControlRight'] || gpSlide;
+        if (wantSlideKey && state.slideTimer <= 0 && state.slideCooldown <= 0 && state.grounded && wantMove) {
+          state.slideTimer = 0.68;
+          state.slideCooldown = 0.85;
+          const mag = Math.hypot(moveX, moveZ) || 1;
+          state.slideDirX = moveX / mag;
+          state.slideDirZ = moveZ / mag;
+          if (typeof AudioSys !== 'undefined' && AudioSys.playTone) {
+            AudioSys.playTone(210, 95, 0.24, 'triangle', 0.09, 0, true);
+          }
+        }
+        if (state.slideTimer > 0) {
+          state.slideTimer = Math.max(0, state.slideTimer - dt);
+          const slideBoost = 1.48 + (state.slideTimer / 0.68) * 0.45;
+          moveX = state.slideDirX * slideBoost;
+          moveZ = state.slideDirZ * slideBoost;
+          if (!state.grounded || state.slideTimer <= 0.02) state.slideTimer = 0;
+        }
+        state.sprinting = (keys['ShiftLeft'] || keys['ShiftRight'] || gpSprint) && wantMove && !state.ads && state.sprint > 2 && state.slideTimer <= 0;
         if (state.sprinting) {
           state.sprint = Math.max(0, state.sprint - dt * 26);
         } else {
@@ -9254,7 +9407,7 @@
       // ============================================================
       // XBOX / STANDARD GAMEPAD API SUPPORT
       // ============================================================
-      let gpMoveX = 0, gpMoveZ = 0, gpSprint = false;
+      let gpMoveX = 0, gpMoveZ = 0, gpSprint = false, gpSlide = false;
       let gpPrevBtns = {};
       let gpWasFiring = false, gpWasAds = false;
 
@@ -9262,7 +9415,7 @@
         showToast('Controller connected: ' + (e.gamepad && e.gamepad.id ? e.gamepad.id.split('(')[0].trim() : 'Xbox Controller'));
       });
       window.addEventListener('gamepaddisconnected', () => {
-        gpMoveX = 0; gpMoveZ = 0; gpSprint = false;
+        gpMoveX = 0; gpMoveZ = 0; gpSprint = false; gpSlide = false;
         if (gpWasFiring) { firing = false; gpWasFiring = false; }
         if (gpWasAds) { state.ads = false; gpWasAds = false; }
         showToast('Controller disconnected');
@@ -9282,7 +9435,7 @@
           if (pads[i] && pads[i].connected) { gp = pads[i]; break; }
         }
         if (!gp) {
-          gpMoveX = 0; gpMoveZ = 0; gpSprint = false;
+          gpMoveX = 0; gpMoveZ = 0; gpSprint = false; gpSlide = false;
           return;
         }
         const pressed = (idx) => !!(gp.buttons[idx] && (gp.buttons[idx].pressed || gp.buttons[idx].value > 0.35));
@@ -9314,8 +9467,9 @@
           if (wantFire) { firing = true; gpWasFiring = true; }
           else if (gpWasFiring) { firing = false; gpWasFiring = false; }
 
-          // L3 Sprint
+          // L3 Sprint & B Slide
           gpSprint = pressed(10);
+          gpSlide = pressed(1);
           // R3 Switch 1P/3P
           if (justPressed(11)) toggleCameraMode();
           // A Jump
@@ -9334,7 +9488,7 @@
           if (justPressed(13) && WEAPONS.length > 2) switchWeapon(2);
           if (justPressed(14) && WEAPONS.length > 3) switchWeapon(3);
         } else {
-          gpMoveX = 0; gpMoveZ = 0; gpSprint = false;
+          gpMoveX = 0; gpMoveZ = 0; gpSprint = false; gpSlide = false;
           if (gpWasFiring) { firing = false; gpWasFiring = false; }
           if (gpWasAds) { state.ads = false; gpWasAds = false; }
         }
