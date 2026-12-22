@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.16 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.17 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2663,7 +2663,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.16</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.17</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -4200,7 +4200,7 @@
       const BANNERS = [
         { id: 'blank',     name: 'Blank',        price: 0,   rarity: 'uncommon', path: '' },
         { id: 'star',      name: 'Classic Star', price: 0,   rarity: 'uncommon', path: '<polygon points="32 16 36.2 25.2 46 26.2 38.6 33 40.8 42.6 32 37.5 23.2 42.6 25.4 33 18 26.2 27.8 25.2"/>' },
-        { id: 'moon',      name: 'Night Moon',   price: 0,   rarity: 'uncommon', path: '<path d="M37 17a13 13 0 1 0 0 26 10 10 0 1 1 0-26z"/>' },
+        { id: 'moon',      name: 'Night Moon',   price: 0,   rarity: 'uncommon', path: '<path d="M37 16c-9.4 0-17 7.6-17 17s7.6 17 17 17c3.1 0 6-.8 8.5-2.3-7.3-.9-13-7.1-13-14.7s5.7-13.8 13-14.7C43 16.8 40.1 16 37 16z"/>' },
         { id: 'crosshair', name: 'Crosshair',    price: 0,   rarity: 'uncommon', path: '<circle cx="32" cy="30" r="10" fill="none" stroke="COLOR" stroke-width="3.6"/><line x1="32" y1="14" x2="32" y2="23" stroke="COLOR" stroke-width="3.6" stroke-linecap="round"/><line x1="32" y1="37" x2="32" y2="46" stroke="COLOR" stroke-width="3.6" stroke-linecap="round"/><line x1="16" y1="30" x2="25" y2="30" stroke="COLOR" stroke-width="3.6" stroke-linecap="round"/><line x1="39" y1="30" x2="48" y2="30" stroke="COLOR" stroke-width="3.6" stroke-linecap="round"/>' },
         { id: 'bolt',      name: 'Bolt',         price: 0,   rarity: 'uncommon', path: '<polygon points="35 14 20 33 30 33 27 47 44 27 33 27"/>' },
         { id: 'skull',     name: 'Skull',        price: 100, rarity: 'rare',     path: '<path d="M32 16c-8.5 0-14 5.5-14 13 0 4.5 2 8 5 10v5h18v-5c3-2 5-5.5 5-10 0-7.5-5.5-13-14-13zm-5.5 16a3 3 0 1 1 0-6 3 3 0 0 1 0 6zm11 0a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/>' },
@@ -4985,7 +4985,7 @@
       async function connectPhotonChat() {
         if (!playfabSessionTicket || !MULTIPLAYER_CONFIG.PHOTON_CHAT_APP_ID || photonChatConnected) return;
         updatePhotonChatStatus('Loading SDK...');
-        const ok = await loadScriptOnce('https://unpkg.com/photon-javascript-sdk@4.3.0/Photon-Javascript_SDK.min.js');
+        const ok = await loadScriptOnce('https://cdn.jsdelivr.net/npm/photon-javascript-sdk@0.0.3/lib/Photon-Javascript_SDK.min.js');
         if (!ok || typeof window.Photon === 'undefined' || !window.Photon.Chat) {
           updatePhotonChatStatus('SDK blocked');
           return;
@@ -5705,7 +5705,7 @@
               if (!req || !currentUser) return;
               if (!Array.isArray(currentUser.friends)) currentUser.friends = [];
               if (!currentUser.friends.some(f => f.name.toLowerCase() === req.from.toLowerCase())) {
-                currentUser.friends.push({ name: req.from, online: true, status: 'Online · Lobby' });
+                currentUser.friends.push({ name: req.from, online: true, lastSeen: Date.now(), status: 'Online · Lobby' });
               }
               const remaining = loadFriendReqs().filter(x => !(x.from.toLowerCase() === req.from.toLowerCase() && x.to.toLowerCase() === myName));
               saveFriendReqs(remaining);
@@ -5734,7 +5734,7 @@
         const nowMs = Date.now();
         friends.forEach(f => {
           if (f.status === 'PlayFab Friend') f.status = f.online ? 'Online · Lobby' : 'Offline';
-          if (f.lastSeen && (nowMs - f.lastSeen > 18000)) {
+          if (!f.lastSeen || (nowMs - f.lastSeen > 18000)) {
             f.online = false;
             f.status = 'Offline';
           }
