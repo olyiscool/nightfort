@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.34 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.36 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2694,7 +2694,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.34</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.36</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -5717,7 +5717,7 @@
             for (const k in CS) { if (CS[k] === st) { _lastChatStateName = k; break; } }
             if (st === CS.ConnectedToFrontEnd) {
               photonChatConnected = true;
-              photonChatClient.subscribe([PHOTON_CHAT_CHANNEL, PHOTON_SIGNAL_CHANNEL]);
+              photonChatClient.subscribe([PHOTON_CHAT_CHANNEL, PHOTON_SIGNAL_CHANNEL], { historyLength: 25 });
               updatePhotonChatStatus('Connected');
               if (typeof updateBackendDot === 'function') updateBackendDot();
               if (currentUser) sendPartySignal({ type: 'presence', from: currentUser.username, inMatch: state.phase === 'playing' });
@@ -5729,33 +5729,42 @@
           photonChatClient.onMessages = (channelName, senders, messages) => {
             if (!Array.isArray(messages)) return;
             for (let i = 0; i < messages.length; i++) {
-              const sId = senders[i] || '';
-              if (playfabId && sId === playfabId) continue;
+              const sId = senders[i] || 'unknown';
               const rawM = String(messages[i]);
+              const isSelf = !!(playfabId && sId === playfabId);
               if (rawM.startsWith('__NF_CHAT__:')) {
                 try {
                   const cObj = JSON.parse(rawM.slice(12));
-                  if (currentUser && cObj.sender === currentUser.username) continue;
-                  appendChatMessage(cObj.sender || 'Player', cObj.text || '', false);
-                } catch (e) {}
+                  appendChatMessage((cObj.sender || sId) + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${cObj.text || ''}`, isSelf);
+                } catch (e) {
+                  appendChatMessage(sId, `[RECV ${channelName}] ${rawM}`, true);
+                }
                 continue;
               }
               if (rawM.startsWith('__NF_PARTY__:')) {
                 try {
                   const pObj = JSON.parse(rawM.slice(13));
-                  if (currentUser && pObj.from === currentUser.username) continue;
-                  handleLiveEvent(pObj);
-                } catch (e) {}
+                  const who = pObj.from || sId;
+                  appendChatMessage(who + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${pObj.type || 'signal'}${pObj.to ? ' -> ' + pObj.to : ''}`, true);
+                  if (!isSelf && !(currentUser && pObj.from && pObj.from.toLowerCase() === currentUser.username.toLowerCase())) {
+                    handleLiveEvent(pObj);
+                  }
+                } catch (e) {
+                  appendChatMessage(sId, `[RECV ${channelName}] ${rawM}`, true);
+                }
                 continue;
               }
               if (rawM.startsWith('__NF_VOICE__:')) {
                 try {
                   const vObj = JSON.parse(rawM.slice(13));
-                  handleVoiceSignal(vObj);
-                } catch (e) {}
+                  appendChatMessage((vObj.from || sId) + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] voice:${vObj.type || 'sig'}${vObj.to ? ' -> ' + vObj.to : ''}`, true);
+                  if (!isSelf) handleVoiceSignal(vObj);
+                } catch (e) {
+                  appendChatMessage(sId, `[RECV ${channelName}] ${rawM}`, true);
+                }
                 continue;
               }
-              appendChatMessage(sId || 'Player', rawM, false);
+              appendChatMessage(sId + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${rawM}`, isSelf);
             }
           };
           try {
@@ -6054,15 +6063,22 @@
       }
 
       function sendPartySignal(payload) {
+        const myLabel = (currentUser && currentUser.username) ? currentUser.username : 'You';
+        const dest = payload && payload.to ? ` -> ${payload.to}` : '';
+        const via = (photonChatConnected && photonChatClient) ? 'Photon+Local' : 'Local ONLY';
+        appendChatMessage(myLabel, `[SEND ${via}] ${payload && payload.type ? payload.type : 'signal'}${dest}`, true);
         broadcastLive(payload);
         if (photonChatConnected && photonChatClient) {
           try {
             photonChatClient.publishMessage(PHOTON_SIGNAL_CHANNEL, '__NF_PARTY__:' + JSON.stringify(payload));
-          } catch (e) {}
+          } catch (e) {
+            appendChatMessage(myLabel, `[SEND ERROR] ${e && e.message ? e.message : e}`, true);
+          }
         }
       }
 
       let _shownFriendReqKey = '';
+      const _declinedFriendReqs = new Set();
       function hideFriendReqPopup() {
         const p = document.getElementById('friend-req-popup');
         if (p) p.classList.add('hidden');
@@ -6094,8 +6110,10 @@
         };
         if (btnD) btnD.onclick = () => {
           const myName = currentUser.username.toLowerCase();
+          _declinedFriendReqs.add(req.from.toLowerCase());
           const remaining = loadFriendReqs().filter(x => !(x.from.toLowerCase() === req.from.toLowerCase() && x.to.toLowerCase() === myName));
           saveFriendReqs(remaining);
+          sendPartySignal({ type: 'friend_decline', from: currentUser.username, to: req.from });
           hideFriendReqPopup();
           _shownFriendReqKey = '';
           renderFriendsUI();
@@ -6224,28 +6242,71 @@
         if (msg.type === 'chat') {
           if (msg.tabId === TAB_ID) return;
           appendChatMessage(msg.sender, msg.text, false);
-        } else if (msg.type === 'friend_req') {
-          // Always store in-memory too so isolated-storage tabs still receive it live!
-          const curReqs = loadFriendReqs();
-          if (!curReqs.some(r => r.from.toLowerCase() === msg.from.toLowerCase() && r.to.toLowerCase() === msg.to.toLowerCase())) {
-            curReqs.push({ from: msg.from, to: msg.to });
-            saveFriendReqs(curReqs);
-            memFriendReqs.push({ from: msg.from, to: msg.to });
-          }
-          if (currentUser && msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
-            showToast(`Friend request from ${msg.from}!`);
-            showFriendReqPopup({ from: msg.from, to: msg.to });
+        } else if (msg.type === 'friend_req' && msg.from && msg.to) {
+          const fromL = msg.from.toLowerCase();
+          const toL = msg.to.toLowerCase();
+          if (currentUser && toL === currentUser.username.toLowerCase()) {
+            if (_declinedFriendReqs.has(fromL)) return;
+            if (!Array.isArray(currentUser.friends)) currentUser.friends = [];
+            const already = currentUser.friends.find(f => f.name.toLowerCase() === fromL);
+            if (already && !already.pending) {
+              // Already friends -> remind sender so their pending tag clears!
+              sendPartySignal({ type: 'friend_accept', from: currentUser.username, to: msg.from });
+              return;
+            }
+            const curReqs = loadFriendReqs();
+            const isNew = !curReqs.some(r => r.from.toLowerCase() === fromL && r.to.toLowerCase() === toL);
+            if (isNew) {
+              curReqs.push({ from: msg.from, to: msg.to });
+              saveFriendReqs(curReqs);
+              showToast(`Friend request from ${msg.from}!`);
+            }
+            const rk = (msg.from + '->' + msg.to).toLowerCase();
+            if (_shownFriendReqKey !== rk) {
+              _shownFriendReqKey = rk;
+              showFriendReqPopup({ from: msg.from, to: msg.to });
+            }
             renderFriendsUI();
           }
-        } else if (msg.type === 'friend_accept' && currentUser) {
+        } else if (msg.type === 'friend_accept' && currentUser && msg.from && msg.to) {
           if (msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+            const fromL = msg.from.toLowerCase();
             if (!Array.isArray(currentUser.friends)) currentUser.friends = [];
-            if (!currentUser.friends.some(f => f.name.toLowerCase() === msg.from.toLowerCase())) {
-              currentUser.friends.push({ name: msg.from, online: true, status: 'Online · Lobby' });
-              persistAccount();
-              if (playfabSessionTicket) playfabPost('AddFriend', { FriendTitleDisplayName: msg.from });
+            const existing = currentUser.friends.find(f => f.name.toLowerCase() === fromL);
+            const wasPending = existing ? !!existing.pending : true;
+            if (existing) {
+              existing.pending = false;
+              existing.online = true;
+              existing.lastSeen = Date.now();
+              existing.status = 'Online · Lobby';
+            } else {
+              currentUser.friends.push({ name: msg.from, online: true, lastSeen: Date.now(), status: 'Online · Lobby', pending: false });
             }
-            showToast(`${msg.from} accepted your friend request!`);
+            const remaining = loadFriendReqs().filter(x => !(x.from.toLowerCase() === currentUser.username.toLowerCase() && x.to.toLowerCase() === fromL));
+            saveFriendReqs(remaining);
+            persistAccount();
+            if (playfabSessionTicket) playfabPost('AddFriend', { FriendTitleDisplayName: msg.from });
+            if (wasPending) showToast(`${msg.from} accepted your friend request!`);
+            renderFriendsUI();
+          }
+        } else if ((msg.type === 'friend_decline' || msg.type === 'friend_cancel') && currentUser && msg.from && msg.to) {
+          if (msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+            const fromL = msg.from.toLowerCase();
+            const myL = currentUser.username.toLowerCase();
+            if (msg.type === 'friend_decline' && Array.isArray(currentUser.friends)) {
+              const idx = currentUser.friends.findIndex(f => f.name.toLowerCase() === fromL && f.pending);
+              if (idx !== -1) {
+                currentUser.friends.splice(idx, 1);
+                persistAccount();
+                showToast(`${msg.from} declined your friend request`);
+              }
+            }
+            const remaining = loadFriendReqs().filter(x => !((x.from.toLowerCase() === fromL && x.to.toLowerCase() === myL) || (x.from.toLowerCase() === myL && x.to.toLowerCase() === fromL)));
+            saveFriendReqs(remaining);
+            if (_shownFriendReqKey && _shownFriendReqKey.startsWith(fromL + '->')) {
+              _shownFriendReqKey = '';
+              hideFriendReqPopup();
+            }
             renderFriendsUI();
           }
         } else if (msg.type === 'party_invite' && currentUser) {
@@ -6507,24 +6568,29 @@
         const onLbl = document.getElementById('friends-online-lbl');
         const nowMs = Date.now();
         friends.forEach(f => {
+          if (f.pending) {
+            f.online = false;
+            f.status = 'Friend Req Pending';
+            return;
+          }
           if (f.status === 'PlayFab Friend') f.status = f.online ? 'Online · Lobby' : 'Offline';
           if (!f.lastSeen || (nowMs - f.lastSeen > 18000)) {
             f.online = false;
             f.status = 'Offline';
           }
         });
-        const onlineFriends = friends.map((f, idx) => ({ f, idx })).filter(x => x.f.online);
-        const offlineFriends = friends.map((f, idx) => ({ f, idx })).filter(x => !x.f.online);
+        const onlineFriends = friends.map((f, idx) => ({ f, idx })).filter(x => x.f.online && !x.f.pending);
+        const offlineFriends = friends.map((f, idx) => ({ f, idx })).filter(x => !x.f.online || x.f.pending);
 
         const rowHtml = ({ f, idx }) => `
-          <div class="friend-row" style="${f.online ? '' : 'opacity:0.68;'}">
+          <div class="friend-row" style="${f.pending ? 'border-color:rgba(250,204,21,0.45);' : (f.online ? '' : 'opacity:0.68;')}">
             <div>
               <div class="friend-name">${f.name}</div>
-              <div class="friend-status ${f.online ? '' : 'offline'}">${f.online ? (f.status || 'Online · Lobby') : 'Offline'}</div>
+              <div class="friend-status ${f.online ? '' : 'offline'}" style="${f.pending ? 'color:#facc15;' : ''}">${f.pending ? 'Friend Req Pending' : (f.online ? (f.status || 'Online · Lobby') : 'Offline')}</div>
             </div>
             <div class="friend-actions">
-              ${f.online ? `<button class="mini-btn invite" data-invite="${idx}">INVITE</button>` : ''}
-              <button class="mini-btn remove" data-remove="${idx}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              ${(f.online && !f.pending) ? `<button class="mini-btn invite" data-invite="${idx}">INVITE</button>` : ''}
+              <button class="mini-btn remove" data-remove="${idx}" title="${f.pending ? 'Cancel request' : 'Remove friend'}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
           </div>`;
 
@@ -6560,7 +6626,15 @@
               persistAccount();
               renderFriendsUI();
               if (removed) {
-                showToast(`Removed ${removed.name}`);
+                if (removed.pending) {
+                  const myL = currentUser.username.toLowerCase();
+                  const remL = removed.name.toLowerCase();
+                  saveFriendReqs(loadFriendReqs().filter(x => !(x.from.toLowerCase() === myL && x.to.toLowerCase() === remL)));
+                  sendPartySignal({ type: 'friend_cancel', from: currentUser.username, to: removed.name });
+                  showToast(`Cancelled request to ${removed.name}`);
+                } else {
+                  showToast(`Removed ${removed.name}`);
+                }
                 if (playfabSessionTicket) {
                   if (removed.playfabId) {
                     playfabPost('RemoveFriend', { FriendPlayFabId: removed.playfabId });
@@ -8754,23 +8828,22 @@
           renderFriendsUI();
           return;
         }
-        // Save pending friend request locally
+        // Save pending friend request locally & add immediately to friends list as Pending
         if (!reqs.some(r => r.from.toLowerCase() === myL && r.to.toLowerCase() === targetL)) {
           reqs.push({ from: currentUser.username, to: name });
           saveFriendReqs(reqs);
         }
-        // Send live friend request over same-browser sync + Photon Chat
-        sendPartySignal({ type: 'friend_req', from: currentUser.username, to: name });
-        // Also sync directly to PlayFab Friends so private windows / separate devices still link up!
-        if (playfabSessionTicket) {
-          playfabPost('AddFriend', { FriendTitleDisplayName: name }).then(res => {
-            if (res && !res._error) loadPlayFabFriends();
-          });
+        if (!currentUser.friends.some(f => f.name.toLowerCase() === targetL)) {
+          currentUser.friends.push({ name, online: false, lastSeen: 0, status: 'Friend Req Pending', pending: true });
+          persistAccount();
         }
+        // Send live friend request over same-browser sync + Photon Chat (and re-sent automatically every 5s while pending!)
+        sendPartySignal({ type: 'friend_req', from: currentUser.username, to: name });
         inp.value = '';
+        renderFriendsUI();
         showToast(photonChatConnected
           ? `Friend request sent to ${name}!`
-          : `Request sent to ${name} (synced via PlayFab + local tabs)`);
+          : `Friend request pending for ${name} — will deliver once connected`);
       }
       document.getElementById('btn-add-friend').addEventListener('click', addFriendFromInput);
       document.getElementById('friend-input').addEventListener('keydown', (e) => {
@@ -9244,6 +9317,11 @@
         setInterval(() => {
           if (currentUser) {
             sendPartySignal({ type: 'presence', from: currentUser.username, inMatch: state.phase === 'playing' });
+            if (Array.isArray(currentUser.friends)) {
+              currentUser.friends.forEach(f => {
+                if (f.pending) sendPartySignal({ type: 'friend_req', from: currentUser.username, to: f.name });
+              });
+            }
           }
         }, 5000);
         appendChatMessage('', 'Welcome to NIGHTFORT!', true);
