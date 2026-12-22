@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.33 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.34 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2694,7 +2694,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.33</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.34</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -5399,8 +5399,10 @@
         if (data && data._error && /ticket|auth|expired/i.test(data._error)) {
           playfabSessionTicket = null;
           playfabId = null;
+          lastPlayFabError = 'Session expired — sign in again';
           persistAccount();
           updateBackendDot();
+          showToast('PlayFab session expired — open Settings > Sign Out & Sign In again');
           return;
         }
         if (data && !data._error && data.Data) {
@@ -9250,6 +9252,27 @@
           openAuthModal(false);
         } else if (playfabSessionTicket) {
           loadPlayFabUserData();
+        } else {
+          lastPlayFabError = 'Sign in again to connect';
+          updateBackendDot();
+          if (currentUser.isGuest && typeof MULTIPLAYER_CONFIG !== 'undefined' && MULTIPLAYER_CONFIG.PLAYFAB_TITLE_ID) {
+            (async () => {
+              let gid = null;
+              try { gid = localStorage.getItem('nightfort_guest_id_v1'); } catch (e) {}
+              if (!gid) { gid = 'nf_guest_' + Math.random().toString(36).slice(2, 10); try { localStorage.setItem('nightfort_guest_id_v1', gid); } catch (e) {} }
+              const pfGuest = await playfabPost('LoginWithCustomID', { TitleId: MULTIPLAYER_CONFIG.PLAYFAB_TITLE_ID, CustomId: gid, CreateAccount: true });
+              if (pfGuest && pfGuest.SessionTicket) {
+                lastPlayFabError = '';
+                playfabSessionTicket = pfGuest.SessionTicket;
+                playfabId = pfGuest.PlayFabId;
+                persistAccount();
+                updateBackendDot();
+                loadPlayFabUserData();
+              }
+            })();
+          } else {
+            showToast('PlayFab session expired — sign out & sign back in to reconnect');
+          }
         }
         if (rafId) cancelAnimationFrame(rafId);
         lastTime = performance.now();
