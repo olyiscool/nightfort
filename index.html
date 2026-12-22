@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.45 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.46 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2722,7 +2722,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.45</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.46</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -6258,16 +6258,36 @@
         }
       }
 
-      function syncPartnerInLobby() {
-        removePartnerFromLobby();
-        if (!activeParty || !activeParty.partner) return;
-        const g = new THREE.Group();
-        const defaultSk = SKINS[0];
-        const armorMat = new THREE.MeshStandardMaterial({ color: defaultSk.armor, roughness: 0.42, metalness: 0.35 });
-        const plateMat = new THREE.MeshStandardMaterial({ color: defaultSk.plate, roughness: 0.38, metalness: 0.45 });
-        const suitMat  = new THREE.MeshStandardMaterial({ color: defaultSk.suit,  roughness: 0.65, metalness: 0.15 });
-        const trimMat  = new THREE.MeshStandardMaterial({ color: defaultSk.trim,  roughness: 0.35, metalness: 0.45 });
-        const visorMat = new THREE.MeshStandardMaterial({ color: defaultSk.visor, emissive: defaultSk.visor, emissiveIntensity: 0.65 });
+      function createNametagSprite(text) {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = 'rgba(10, 18, 36, 0.82)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.fillRect(8, 10, 240, 44);
+        ctx.strokeRect(8, 10, 240, 44);
+        ctx.font = 'bold 28px "Lexend", Arial, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(text || 'Player').slice(0, 14), 128, 33);
+        const tex = new THREE.CanvasTexture(c);
+        const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+        const sp = new THREE.Sprite(mat);
+        sp.scale.set(2.1, 0.52, 1);
+        sp.position.set(0, 2.55, 0);
+        return sp;
+      }
+
+      function buildStyledTrooperGroup(skinId, name) {
+        const sk = SKINS.find(x => x.id === skinId) || SKINS[0];
+        const group = new THREE.Group();
+        const armorMat = new THREE.MeshStandardMaterial({ color: sk.armor, roughness: sk.id === 'neon' ? 0.28 : 0.42, metalness: sk.id === 'neon' ? 0.78 : 0.35 });
+        const plateMat = new THREE.MeshStandardMaterial({ color: sk.plate, roughness: sk.id === 'neon' ? 0.22 : 0.38, metalness: sk.id === 'neon' ? 0.85 : 0.45 });
+        const suitMat  = new THREE.MeshStandardMaterial({ color: sk.suit,  roughness: 0.65, metalness: 0.15 });
+        const trimMat  = new THREE.MeshStandardMaterial({ color: sk.trim,  roughness: 0.35, metalness: 0.45 });
+        const visorMat = new THREE.MeshStandardMaterial({ color: sk.visor, emissive: sk.visor, emissiveIntensity: sk.id === 'neon' ? 1.15 : 0.65 });
         const skinMat  = new THREE.MeshStandardMaterial({ color: 0xf1c29e, roughness: 0.72 });
         const hairMat  = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.85 });
 
@@ -6292,11 +6312,13 @@
         goggleBand.position.set(0, 0.11, 0);
         const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.06), visorMat);
         visor.position.set(0, 0.11, 0.22);
+
         const botHead = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.40, 0.42), armorMat);
-        botHead.visible = false;
         const botVisor = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.09, 0.06), visorMat);
         botVisor.position.set(0, 0.04, 0.22);
-        botVisor.visible = false;
+        const isBot = sk.id === 'neon';
+        botHead.visible = isBot; botVisor.visible = isBot;
+        head.visible = !isBot; hair.visible = !isBot; goggleBand.visible = !isBot; visor.visible = !isBot;
         headGroup.add(head, hair, goggleBand, visor, botHead, botVisor);
 
         const legGeo = new THREE.BoxGeometry(0.26, 0.90, 0.28);
@@ -6307,15 +6329,31 @@
         const armR = new THREE.Mesh(armGeo, trimMat); armR.position.set(0.44, 1.32, 0); armR.castShadow = true;
 
         group.add(torso, vest, belt, pack, chestCore, headGroup, legL, legR, armL, armR, createNametagSprite(name));
+        return { group, torso, head, legL, legR, armL, armR, armorMat, plateMat, suitMat, trimMat, visorMat, hair, goggleBand, visor, botHead, botVisor };
+      }
+
+      function syncPartnerInLobby() {
+        removePartnerFromLobby();
+        if (!activeParty || !activeParty.partner) return;
+        const built = buildStyledTrooperGroup(activeParty.partnerSkinId || 'vanguard', activeParty.partner);
+        const g = built.group;
+        g.position.set(2.35, -119.83, -0.35);
+        g.rotation.y = -0.32;
+        lobbyGroup.add(g);
+        partnerLobbyMesh = g;
+      }
+
+      function spawnRemotePlayer(name) {
+        const built = buildStyledTrooperGroup('vanguard', name);
         const spawnZ = state.pvpRole === 'host' ? -24 : 24;
-        group.position.set(0, 0, spawnZ);
-        scene.add(group);
+        built.group.position.set(0, 0, spawnZ);
+        scene.add(built.group);
         const enemy = {
           isRemotePlayer: true,
-          def: { label: name, bodyColor: defaultSk.armor, score: 250, speed: 0, fireRate: 99, damage: 0 },
-          group, torso, head, legL, legR, armL, armR,
-          bodyMat: armorMat, armorMat, plateMat, suitMat, trimMat, visorMat,
-          hair, goggleBand, visor, botHead, botVisor, skinId: '',
+          def: { label: name, bodyColor: SKINS[0].armor, score: 250, speed: 0, fireRate: 99, damage: 0 },
+          ...built,
+          bodyMat: built.armorMat,
+          skinId: 'vanguard',
           pos: new THREE.Vector3(0, 0, spawnZ),
           targetPos: new THREE.Vector3(0, 0, spawnZ),
           targetYaw: 0,
@@ -6323,11 +6361,40 @@
           flashTimer: 0, shootTimer: 99, walkPhase: 0, strafeDir: 1, strafeTimer: 2,
           team: 'enemy'
         };
-        torso.userData.enemy = enemy;
-        head.userData.enemy = enemy;
-        head.userData.isHead = true;
+        built.torso.userData.enemy = enemy;
+        built.head.userData.enemy = enemy;
+        built.head.userData.isHead = true;
         state.enemies.push(enemy);
         return enemy;
+      }
+
+      function checkBothPartyReadyLaunch() {
+        if (!activeParty || !myPartyReady || !partnerPartyReady) return;
+        if (state.phase === 'playing') return;
+        const rid = activeParty.roomId;
+        const partner = activeParty.partner;
+        if (activeParty.role === 'host') {
+          sendPartySignal({ type: 'pvp_start', roomId: rid, from: currentUser ? currentUser.username : 'Player', to: partner });
+          startPartyPvP(rid, partner, 'host');
+        }
+      }
+
+      function startPartyPvP(roomId, partnerName, role) {
+        if (!roomId) return;
+        state.gameMode = 'duel';
+        state.pvpActive = true;
+        state.pvpRoomId = roomId;
+        state.pvpRole = role || 'host';
+        state.pvpOpponent = partnerName || 'Opponent';
+        state.duelWins = 0;
+        state.duelBotWins = 0;
+        myPartyReady = false;
+        partnerPartyReady = false;
+        updateReadyButtonUI();
+        if (typeof joinPhotonRealtimeRoom === 'function') joinPhotonRealtimeRoom(roomId);
+        startGame();
+        spawnRemotePlayer(state.pvpOpponent);
+        showToast(`1v1 Duel vs ${state.pvpOpponent}!`);
       }
 
       function sendPartySignal(payload) {
