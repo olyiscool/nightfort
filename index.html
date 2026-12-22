@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.36 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.37 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -2694,7 +2694,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.36</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.37</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -5717,7 +5717,11 @@
             for (const k in CS) { if (CS[k] === st) { _lastChatStateName = k; break; } }
             if (st === CS.ConnectedToFrontEnd) {
               photonChatConnected = true;
-              photonChatClient.subscribe([PHOTON_CHAT_CHANNEL, PHOTON_SIGNAL_CHANNEL], { historyLength: 25 });
+              photonChatClient.onSubscribeResult = (results) => {
+            const summary = Object.entries(results || {}).map(([k, v]) => `${k}:${v ? 'OK' : 'FAIL'}`).join(', ');
+            appendChatMessage('Photon', `[SUB] ${summary}`, true);
+          };
+          photonChatClient.subscribe([PHOTON_CHAT_CHANNEL, PHOTON_SIGNAL_CHANNEL], { historyLength: 25 });
               updatePhotonChatStatus('Connected');
               if (typeof updateBackendDot === 'function') updateBackendDot();
               if (currentUser) sendPartySignal({ type: 'presence', from: currentUser.username, inMatch: state.phase === 'playing' });
@@ -5726,45 +5730,59 @@
               updatePhotonChatStatus('Disconnected');
             }
           };
+          const handlePhotonChatMessage = (channelName, sId, rawContent) => {
+            const rawM = String(rawContent === undefined || rawContent === null ? '' : rawContent);
+            const senderId = String(sId || 'unknown');
+            const isSelf = !!(playfabId && senderId === playfabId);
+            if (rawM.startsWith('__NF_CHAT__:')) {
+              try {
+                const cObj = JSON.parse(rawM.slice(12));
+                appendChatMessage((cObj.sender || senderId) + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${cObj.text || ''}`, isSelf);
+              } catch (e) {
+                appendChatMessage(senderId, `[RECV ${channelName}] ${rawM}`, true);
+              }
+              return;
+            }
+            if (rawM.startsWith('__NF_PARTY__:')) {
+              try {
+                const pObj = JSON.parse(rawM.slice(13));
+                const who = pObj.from || senderId;
+                appendChatMessage(who + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${pObj.type || 'signal'}${pObj.to ? ' -> ' + pObj.to : ''}`, true);
+                if (!isSelf && !(currentUser && pObj.from && pObj.from.toLowerCase() === currentUser.username.toLowerCase())) {
+                  handleLiveEvent(pObj);
+                }
+              } catch (e) {
+                appendChatMessage(senderId, `[RECV ${channelName}] ${rawM}`, true);
+              }
+              return;
+            }
+            if (rawM.startsWith('__NF_VOICE__:')) {
+              try {
+                const vObj = JSON.parse(rawM.slice(13));
+                appendChatMessage((vObj.from || senderId) + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] voice:${vObj.type || 'sig'}${vObj.to ? ' -> ' + vObj.to : ''}`, true);
+                if (!isSelf) handleVoiceSignal(vObj);
+              } catch (e) {
+                appendChatMessage(senderId, `[RECV ${channelName}] ${rawM}`, true);
+              }
+              return;
+            }
+            appendChatMessage(senderId + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${rawM}`, isSelf);
+          };
+          // Official Photon Chat JS SDK callback: onChatMessages(channelName, Array<Photon.Chat.Message>)
+          photonChatClient.onChatMessages = (channelName, messages) => {
+            if (!Array.isArray(messages)) return;
+            for (let i = 0; i < messages.length; i++) {
+              const m = messages[i];
+              const sId = m && typeof m.getSender === 'function' ? m.getSender() : (m && (m.sender || m.Sender) || 'unknown');
+              const content = m && typeof m.getContent === 'function' ? m.getContent() : (m && m.content !== undefined ? m.content : (m && m.Content !== undefined ? m.Content : m));
+              handlePhotonChatMessage(channelName, sId, content);
+            }
+          };
+          // Also keep onMessages alias as a fallback for older builds
           photonChatClient.onMessages = (channelName, senders, messages) => {
             if (!Array.isArray(messages)) return;
             for (let i = 0; i < messages.length; i++) {
-              const sId = senders[i] || 'unknown';
-              const rawM = String(messages[i]);
-              const isSelf = !!(playfabId && sId === playfabId);
-              if (rawM.startsWith('__NF_CHAT__:')) {
-                try {
-                  const cObj = JSON.parse(rawM.slice(12));
-                  appendChatMessage((cObj.sender || sId) + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${cObj.text || ''}`, isSelf);
-                } catch (e) {
-                  appendChatMessage(sId, `[RECV ${channelName}] ${rawM}`, true);
-                }
-                continue;
-              }
-              if (rawM.startsWith('__NF_PARTY__:')) {
-                try {
-                  const pObj = JSON.parse(rawM.slice(13));
-                  const who = pObj.from || sId;
-                  appendChatMessage(who + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${pObj.type || 'signal'}${pObj.to ? ' -> ' + pObj.to : ''}`, true);
-                  if (!isSelf && !(currentUser && pObj.from && pObj.from.toLowerCase() === currentUser.username.toLowerCase())) {
-                    handleLiveEvent(pObj);
-                  }
-                } catch (e) {
-                  appendChatMessage(sId, `[RECV ${channelName}] ${rawM}`, true);
-                }
-                continue;
-              }
-              if (rawM.startsWith('__NF_VOICE__:')) {
-                try {
-                  const vObj = JSON.parse(rawM.slice(13));
-                  appendChatMessage((vObj.from || sId) + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] voice:${vObj.type || 'sig'}${vObj.to ? ' -> ' + vObj.to : ''}`, true);
-                  if (!isSelf) handleVoiceSignal(vObj);
-                } catch (e) {
-                  appendChatMessage(sId, `[RECV ${channelName}] ${rawM}`, true);
-                }
-                continue;
-              }
-              appendChatMessage(sId + (isSelf ? ' (you)' : ''), `[RECV ${channelName}] ${rawM}`, isSelf);
+              handlePhotonChatMessage(channelName, (senders && senders[i]) || 'unknown', messages[i]);
             }
           };
           try {
