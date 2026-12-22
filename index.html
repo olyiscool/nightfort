@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.21 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.22 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -2074,6 +2074,23 @@
       min-width: 290px;
     }
     #party-invite-popup.hidden { display: none; }
+    #friend-req-popup {
+      position: fixed;
+      top: 146px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 95;
+      background: rgba(12, 22, 46, 0.96);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 18px 44px rgba(0,0,0,0.65);
+      border-radius: 8px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 290px;
+    }
+    #friend-req-popup.hidden { display: none; }
     .party-box {
       background: rgba(30, 58, 138, 0.32);
       border: 1px solid rgba(56, 189, 248, 0.45);
@@ -2416,6 +2433,14 @@
     <button class="mini-btn invite" id="btn-pip-accept">ACCEPT</button>
     <button class="mini-btn remove" id="btn-pip-decline"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
   </div>
+  <div id="friend-req-popup" class="hidden">
+    <div style="flex:1;">
+      <div style="font-size:10px;font-weight:900;letter-spacing:0.1em;color:#38bdf8;text-transform:uppercase;">FRIEND REQUEST</div>
+      <div id="friend-req-text" style="font-size:13px;font-weight:800;color:#fff;margin-top:2px;">Player wants to be friends!</div>
+    </div>
+    <button class="mini-btn invite" id="btn-frp-accept">ACCEPT</button>
+    <button class="mini-btn remove" id="btn-frp-decline">DECLINE</button>
+  </div>
 
   <div id="friends-drawer" class="closed">
     <div class="fd-header">
@@ -2663,7 +2688,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.21</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.22</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -5514,6 +5539,46 @@
         }
       }
 
+      let _shownFriendReqKey = '';
+      function hideFriendReqPopup() {
+        const p = document.getElementById('friend-req-popup');
+        if (p) p.classList.add('hidden');
+      }
+      function showFriendReqPopup(req) {
+        if (!req || !currentUser) return;
+        const p = document.getElementById('friend-req-popup');
+        const t = document.getElementById('friend-req-text');
+        if (!p || !t) return;
+        t.textContent = `${req.from} wants to be friends!`;
+        p.classList.remove('hidden');
+        const btnA = document.getElementById('btn-frp-accept');
+        const btnD = document.getElementById('btn-frp-decline');
+        if (btnA) btnA.onclick = () => {
+          const myName = currentUser.username.toLowerCase();
+          if (!Array.isArray(currentUser.friends)) currentUser.friends = [];
+          if (!currentUser.friends.some(f => f.name.toLowerCase() === req.from.toLowerCase())) {
+            currentUser.friends.push({ name: req.from, online: true, lastSeen: Date.now(), status: 'Online · Lobby' });
+          }
+          const remaining = loadFriendReqs().filter(x => !(x.from.toLowerCase() === req.from.toLowerCase() && x.to.toLowerCase() === myName));
+          saveFriendReqs(remaining);
+          persistAccount();
+          if (playfabSessionTicket) playfabPost('AddFriend', { FriendTitleDisplayName: req.from });
+          sendPartySignal({ type: 'friend_accept', from: currentUser.username, to: req.from });
+          hideFriendReqPopup();
+          _shownFriendReqKey = '';
+          showToast(`You & ${req.from} are now friends!`);
+          renderFriendsUI();
+        };
+        if (btnD) btnD.onclick = () => {
+          const myName = currentUser.username.toLowerCase();
+          const remaining = loadFriendReqs().filter(x => !(x.from.toLowerCase() === req.from.toLowerCase() && x.to.toLowerCase() === myName));
+          saveFriendReqs(remaining);
+          hideFriendReqPopup();
+          _shownFriendReqKey = '';
+          renderFriendsUI();
+        };
+      }
+
       function hidePartyPopup() {
         const p = document.getElementById('party-invite-popup');
         if (p) p.classList.add('hidden');
@@ -5644,6 +5709,7 @@
           }
           if (currentUser && msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
             showToast(`Friend request from ${msg.from}!`);
+            showFriendReqPopup({ from: msg.from, to: msg.to });
             renderFriendsUI();
           }
         } else if (msg.type === 'friend_accept' && currentUser) {
@@ -5856,6 +5922,17 @@
         if (badge) {
           badge.textContent = String(incoming.length);
           badge.classList.toggle('show', incoming.length > 0);
+        }
+        if (incoming.length > 0) {
+          const firstReq = incoming[0];
+          const rk = (firstReq.from + '->' + firstReq.to).toLowerCase();
+          if (_shownFriendReqKey !== rk) {
+            _shownFriendReqKey = rk;
+            showFriendReqPopup(firstReq);
+          }
+        } else if (_shownFriendReqKey) {
+          _shownFriendReqKey = '';
+          hideFriendReqPopup();
         }
         if (reqLbl) reqLbl.style.display = incoming.length > 0 ? 'block' : 'none';
         if (reqEl) {
@@ -8114,18 +8191,44 @@
           showToast(`${name} is already on your list`);
           return;
         }
-        // Save pending friend request locally
+        // Check if they already sent US a request -> mutual auto-accept immediately!
         const reqs = loadFriendReqs();
-        if (!reqs.some(r => r.from.toLowerCase() === currentUser.username.toLowerCase() && r.to.toLowerCase() === name.toLowerCase())) {
+        const myL = currentUser.username.toLowerCase();
+        const targetL = name.toLowerCase();
+        const reverseIdx = reqs.findIndex(r => r.from.toLowerCase() === targetL && r.to.toLowerCase() === myL);
+        if (reverseIdx !== -1) {
+          reqs.splice(reverseIdx, 1);
+          saveFriendReqs(reqs);
+          if (!currentUser.friends.some(f => f.name.toLowerCase() === targetL)) {
+            currentUser.friends.push({ name, online: true, lastSeen: Date.now(), status: 'Online · Lobby' });
+          }
+          persistAccount();
+          if (playfabSessionTicket) playfabPost('AddFriend', { FriendTitleDisplayName: name });
+          sendPartySignal({ type: 'friend_accept', from: currentUser.username, to: name });
+          hideFriendReqPopup();
+          _shownFriendReqKey = '';
+          inp.value = '';
+          showToast(`You & ${name} are now friends!`);
+          renderFriendsUI();
+          return;
+        }
+        // Save pending friend request locally
+        if (!reqs.some(r => r.from.toLowerCase() === myL && r.to.toLowerCase() === targetL)) {
           reqs.push({ from: currentUser.username, to: name });
           saveFriendReqs(reqs);
         }
-        // Send live friend request over BOTH same-browser sync AND Photon Chat (works across private windows & devices!)
+        // Send live friend request over same-browser sync + Photon Chat
         sendPartySignal({ type: 'friend_req', from: currentUser.username, to: name });
+        // Also sync directly to PlayFab Friends so private windows / separate devices still link up!
+        if (playfabSessionTicket) {
+          playfabPost('AddFriend', { FriendTitleDisplayName: name }).then(res => {
+            if (res && !res._error) loadPlayFabFriends();
+          });
+        }
         inp.value = '';
         showToast(photonChatConnected
           ? `Friend request sent to ${name}!`
-          : `Friend request sent to ${name} (local tabs only until Photon Chat connects)`);
+          : `Request sent to ${name} (synced via PlayFab + local tabs)`);
       }
       document.getElementById('btn-add-friend').addEventListener('click', addFriendFromInput);
       document.getElementById('friend-input').addEventListener('keydown', (e) => {
