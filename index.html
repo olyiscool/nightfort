@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.43 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.44 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2722,7 +2722,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.43</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.44</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -3054,6 +3054,7 @@
       };
       let fbDb = null;
       let fbConnected = false;
+      let fbStatusNote = 'Firebase connecting';
       let fbBoundUserKey = '';
       let fbPresenceMap = {};
       function fbKey(name) {
@@ -3062,14 +3063,36 @@
       function initFirebaseDb() {
         if (fbDb) return fbDb;
         try {
-          if (typeof firebase === 'undefined' || !firebase.initializeApp || !firebase.database) return null;
+          if (typeof firebase === 'undefined' || !firebase.initializeApp || !firebase.database) {
+            fbStatusNote = 'Firebase SDK blocked';
+            if (typeof updateBackendDot === 'function') updateBackendDot();
+            return null;
+          }
           const app = (firebase.apps && firebase.apps.length) ? firebase.apps[0] : firebase.initializeApp(FIREBASE_CONFIG);
           fbDb = firebase.database(app);
           fbDb.ref('.info/connected').on('value', (snap) => {
             fbConnected = !!snap.val();
+            fbStatusNote = fbConnected ? 'Firebase Live' : 'Firebase connecting';
             if (fbConnected && currentUser) bindFirebaseForUser(currentUser.username);
             if (typeof updateBackendDot === 'function') updateBackendDot();
           });
+          // Quick REST probe after 3.5s so we can report the exact reason if RTDB URL or rules block connection
+          setTimeout(() => {
+            if (!fbConnected) {
+              fetch(FIREBASE_CONFIG.databaseURL + '/presence.json?shallow=true')
+                .then(r => {
+                  if (r.status === 404) fbStatusNote = 'Firebase wrong databaseURL';
+                  else if (r.status === 401 || r.status === 403) fbStatusNote = 'Firebase rules denied';
+                  else if (r.ok) fbStatusNote = 'Firebase WS blocked';
+                  else fbStatusNote = 'Firebase HTTP ' + r.status;
+                  if (typeof updateBackendDot === 'function') updateBackendDot();
+                })
+                .catch(() => {
+                  fbStatusNote = 'Firebase blocked/offline';
+                  if (typeof updateBackendDot === 'function') updateBackendDot();
+                });
+            }
+          }, 3500);
           fbDb.ref('presence').on('value', (snap) => {
             fbPresenceMap = snap.val() || {};
             if (currentUser && Array.isArray(currentUser.friends)) {
@@ -6204,6 +6227,7 @@
       let partyInvites = []; // [{ from, roomId }]
       let activeParty = null; // { roomId, partner, role: 'host'|'guest' }
       let myPartyReady = false;
+      let _partyJoinConfirmed = false;
       let partnerPartyReady = false;
       let partnerLobbyMesh = null;
       let lastPvpSyncAt = 0;
@@ -6401,6 +6425,7 @@
         if (!inv || !currentUser) return;
         partyInvites = partyInvites.filter(x => x.roomId !== inv.roomId);
         activeParty = { roomId: inv.roomId, partner: inv.from, role: 'guest' };
+        _partyJoinConfirmed = false;
         myPartyReady = false;
         partnerPartyReady = false;
         hidePartyPopup();
@@ -6508,17 +6533,20 @@
             renderFriendsUI();
           }
         } else if (msg.type === 'party_accept' && currentUser) {
-          if (msg.to && msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
-            activeParty = { roomId: msg.roomId, partner: msg.from, role: 'host' };
-            myPartyReady = false;
-            partnerPartyReady = false;
-            syncPartnerInLobby();
-            updateReadyButtonUI();
-            sendPartySignal({ type: 'party_mode', roomId: msg.roomId, from: currentUser.username, mode: state.gameMode });
-            showToast(`${msg.from} joined your party! Both ready up to launch.`);
-            const drawer = document.getElementById('friends-drawer');
-            if (drawer) drawer.classList.remove('closed');
-            renderFriendsUI();
+          if (!msg.to || msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+            const alreadySame = activeParty && activeParty.roomId === msg.roomId && activeParty.partner && activeParty.partner.toLowerCase() === msg.from.toLowerCase();
+            if (!alreadySame) {
+              activeParty = { roomId: msg.roomId, partner: msg.from, role: 'host' };
+              myPartyReady = false;
+              partnerPartyReady = false;
+              syncPartnerInLobby();
+              updateReadyButtonUI();
+              showToast(`${msg.from} joined your party! Both ready up to launch.`);
+              const drawer = document.getElementById('friends-drawer');
+              if (drawer) drawer.classList.remove('closed');
+              renderFriendsUI();
+            }
+            sendPartySignal({ type: 'party_mode', roomId: msg.roomId, from: currentUser.username, to: msg.from, mode: state.gameMode });
           }
         } else if (msg.type === 'party_leave' && activeParty && msg.roomId === activeParty.roomId) {
           showToast(`${msg.from} left the party.`);
@@ -6528,7 +6556,8 @@
           removePartnerFromLobby();
           updateReadyButtonUI();
           renderFriendsUI();
-        } else if (msg.type === 'party_mode' && activeParty && msg.roomId === activeParty.roomId && currentUser && msg.from !== currentUser.username) {
+        } else if (msg.type === 'party_mode' && activeParty && msg.roomId === activeParty.roomId && currentUser && msg.from.toLowerCase() !== currentUser.username.toLowerCase()) {
+          _partyJoinConfirmed = true;
           state.gameMode = msg.mode;
           myPartyReady = false;
           partnerPartyReady = false;
@@ -6536,7 +6565,15 @@
           updateReadyButtonUI();
           syncPartnerInLobby();
           showToast(`Mode set to ${MODE_LABELS[msg.mode] || msg.mode}`);
-        } else if (msg.type === 'party_ready' && activeParty && msg.roomId === activeParty.roomId && currentUser && msg.from !== currentUser.username) {
+        } else if (msg.type === 'party_ready' && currentUser && msg.from && msg.from.toLowerCase() !== currentUser.username.toLowerCase()) {
+          if (!activeParty || activeParty.roomId !== msg.roomId) {
+            if (!msg.to || msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
+              activeParty = { roomId: msg.roomId, partner: msg.from, role: 'host' };
+              syncPartnerInLobby();
+              updateReadyButtonUI();
+              renderFriendsUI();
+            } else return;
+          }
           partnerPartyReady = !!msg.ready;
           updateReadyButtonUI();
           syncPartnerInLobby();
@@ -6895,7 +6932,7 @@
             : (lastPlayFabError || 'Not connected to PlayFab (sign in again or check VPN / ad-blocker)');
         }
         const st = cloudLive
-          ? (fbConnected ? 'Connected (PlayFab + Firebase)' : (photonChatConnected ? 'PlayFab + Photon (Firebase connecting)' : 'Connected (PlayFab)'))
+          ? (fbConnected ? 'Connected (PlayFab + Firebase)' : (photonChatConnected ? `PlayFab + Photon (${fbStatusNote})` : `PlayFab (${fbStatusNote})`))
           : (fbConnected ? 'Firebase Live (PlayFab offline)' : (lastPlayFabError ? `Local Mode (${lastPlayFabError})` : 'Local Mode'));
         const s1 = document.getElementById('mp-status-friends');
         const s2 = document.getElementById('mp-status-settings');
@@ -9703,6 +9740,9 @@
               currentUser.friends.forEach(f => {
                 if (f.pending) sendPartySignal({ type: 'friend_req', from: currentUser.username, to: f.name });
               });
+            }
+            if (activeParty && activeParty.role === 'guest' && !_partyJoinConfirmed && activeParty.partner) {
+              sendPartySignal({ type: 'party_accept', roomId: activeParty.roomId, from: currentUser.username, to: activeParty.partner });
             }
           }
         }, 5000);
