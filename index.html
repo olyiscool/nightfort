@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.47 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.49 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1192,6 +1192,46 @@
       white-space: nowrap;
     }
 
+    /* Colored Xbox button badges */
+    .xb-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      font-family: 'Burbank Big Condensed Black', sans-serif;
+      font-size: 13px;
+      font-weight: 900;
+      color: #0f172a;
+      border: 1.5px solid rgba(255,255,255,0.45);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+      vertical-align: middle;
+      margin: 0 2px;
+    }
+    .xb-a { background: #22c55e; color: #052e16; }
+    .xb-b { background: #ef4444; color: #450a0a; }
+    .xb-x { background: #3b82f6; color: #eff6ff; }
+    .xb-y { background: #facc15; color: #422006; }
+    #xb-lobby-bar {
+      display: none;
+      position: fixed;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 42;
+      gap: 12px;
+      align-items: center;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(10, 18, 36, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 11px;
+      font-weight: 700;
+      color: #e2e8f0;
+      pointer-events: none;
+    }
+    body.gp-connected #xb-lobby-bar { display: flex; }
     /* ---- CHOOSE GAME MODE SCREEN (Fortnite Style) ---- */
     #mode-overlay {
       z-index: 56;
@@ -2722,7 +2762,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.47</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.49</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -2852,9 +2892,18 @@
         <div class="ctrl-item"><span>Move / Sprint</span><span><kbd>LS</kbd> <kbd>L3</kbd></span></div>
         <div class="ctrl-item"><span>Look / Aim</span><kbd>RS</kbd></div>
         <div class="ctrl-item"><span>Shoot / ADS</span><span><kbd>RT</kbd> <kbd>LT</kbd></span></div>
-        <div class="ctrl-item"><span>Jump / Slide / Reload</span><span><kbd>A</kbd> <kbd>B</kbd> <kbd>X</kbd></span></div>
-        <div class="ctrl-item"><span>Swap Weapon</span><span><kbd>Y</kbd> <kbd>LB/RB</kbd></span></div>
+        <div class="ctrl-item"><span>Jump / Slide / Reload</span><span><span class="xb-btn xb-a">A</span><span class="xb-btn xb-b">B</span><span class="xb-btn xb-x">X</span></span></div>
+        <div class="ctrl-item"><span>Swap / Lobby Ready</span><span><span class="xb-btn xb-y">Y</span> <kbd>LB/RB</kbd></span></div>
         <div class="ctrl-item"><span>1P/3P · Pause</span><span><kbd>R3</kbd> <kbd>Menu</kbd></span></div>
+      </div>
+      <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.7);border:1px solid rgba(148,197,255,0.2);">
+        <span style="font-size:12px;font-weight:700;color:#e2e8f0;">Aim Assist</span>
+        <select id="sel-aim-assist" style="background:#0f172a;color:#38bdf8;border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;">
+          <option value="auto">Auto (High Pad/Mob · Light KB)</option>
+          <option value="high">High</option>
+          <option value="light">Light</option>
+          <option value="off">Off</option>
+        </select>
       </div>
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:#cbd5e1;">
         <span>Backend: <strong id="mp-status-settings" style="color:#38bdf8;">Local Saved</strong></span>
@@ -6122,7 +6171,7 @@
             showToast('Microphone unavailable in this browser');
             return;
           }
-          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false } });
           micActive = true;
           if (b1) { b1.style.borderColor = '#4ade80'; b1.classList.add('active'); }
           if (b2) { b2.style.borderColor = '#4ade80'; b2.classList.add('active'); }
@@ -6283,68 +6332,118 @@
       function buildStyledTrooperGroup(skinId, name) {
         const sk = SKINS.find(x => x.id === skinId) || SKINS[0];
         const isBot = sk.id === 'neon';
-        const isRR  = sk.id === 'renegade';
-
-        // Clone the real detailed playerMesh so partners & 1v1 opponents wear the EXACT real skin models!
-        const cloned = playerMesh.clone(true);
-        // Remove any 3D renegade GLB clone if present inside playerMesh
-        const toRemove = [];
-        cloned.children.forEach(ch => {
-          if (ch === renegade3dRoot || (renegade3dRoot && ch.name && ch.name === renegade3dRoot.name && ch.type === 'Group' && ch.children.length > 5)) {
-            toRemove.push(ch);
-          }
-        });
-        toRemove.forEach(ch => cloned.remove(ch));
-        cloned.visible = true;
-
-        // Fresh per-character material clones so changing partner skin never mutates local player!
-        const armorMat = new THREE.MeshStandardMaterial({ color: sk.armor, roughness: isBot ? 0.28 : 0.42, metalness: isBot ? 0.78 : 0.35 });
-        const plateMat = new THREE.MeshStandardMaterial({ color: sk.plate, roughness: isBot ? 0.22 : 0.38, metalness: isBot ? 0.85 : 0.45 });
-        const suitMat  = new THREE.MeshStandardMaterial({ color: sk.suit,  roughness: 0.65, metalness: 0.15 });
-        const trimMat  = new THREE.MeshStandardMaterial({ color: sk.trim,  roughness: 0.35, metalness: 0.45 });
-        const visorMat = new THREE.MeshStandardMaterial({ color: sk.visor, emissive: sk.visor, emissiveIntensity: isBot ? 1.15 : 0.65 });
-
-        cloned.traverse(obj => {
-          if (!obj.isMesh) return;
-          if (obj.material === pArmor) obj.material = armorMat;
-          else if (obj.material === pPlate) obj.material = plateMat;
-          else if (obj.material === pSuit)  obj.material = suitMat;
-          else if (obj.material === pTrim)  obj.material = trimMat;
-          else if (obj.material === pVisor) obj.material = visorMat;
-        });
-
-        // Show/hide the cloned skin-specific head groups accurately
-        let clonedBodyRoot = null;
-        let clonedLegL = null, clonedLegR = null, clonedArmL = null, clonedArmR = null;
-        let clonedHitHead = null, clonedHitTorso = null;
-        cloned.children.forEach((ch, idx) => {
-          ch.visible = true;
-          if (idx === 0) clonedBodyRoot = ch;
-        });
-        cloned.traverse(obj => {
-          if (obj.isMesh && !clonedHitTorso && obj.material === armorMat) clonedHitTorso = obj;
-          if (obj.isMesh && !clonedHitHead && obj.geometry && obj.geometry.type === 'BoxGeometry' && obj.position.y > 0.1 && obj.position.y < 0.22) clonedHitHead = obj;
-        });
-
+        const isRR  = sk.id === 'renegade' || sk.id === 'renegade_3d';
         const group = new THREE.Group();
-        // Flip cloned playerMesh 180deg so it faces +Z (toward camera / opponent)
-        cloned.rotation.y = Math.PI;
-        group.add(cloned);
-        group.add(createNametagSprite(name));
+        group.visible = true;
 
-        // Invisible generous hitbox meshes for crisp 1v1 hit detection
-        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.05, 0.50), hitMat);
-        torso.position.set(0, 1.18, 0);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), hitMat);
-        head.position.set(0, 1.92, 0);
-        group.add(torso, head);
+        const armorMat  = new THREE.MeshStandardMaterial({ color: sk.armor, roughness: isBot ? 0.28 : 0.42, metalness: isBot ? 0.78 : 0.35 });
+        const plateMat  = new THREE.MeshStandardMaterial({ color: sk.plate, roughness: isBot ? 0.22 : 0.38, metalness: isBot ? 0.85 : 0.45 });
+        const suitMat   = new THREE.MeshStandardMaterial({ color: sk.suit,  roughness: 0.65, metalness: 0.15 });
+        const trimMat   = new THREE.MeshStandardMaterial({ color: sk.trim,  roughness: 0.35, metalness: 0.45 });
+        const visorMat  = new THREE.MeshStandardMaterial({ color: sk.visor, emissive: sk.visor, emissiveIntensity: isBot ? 1.15 : 0.65 });
+        const leatherM  = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.78, metalness: 0.08 });
+        const goldM     = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.32, metalness: 0.75 });
+        const skinMat   = new THREE.MeshStandardMaterial({ color: 0xf1c29e, roughness: 0.72, metalness: 0.04 });
+        const hairMat   = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.85 });
+        const darkMat   = new THREE.MeshStandardMaterial({ color: 0x090f1d, roughness: 0.38, metalness: 0.85 });
 
+        // Pelvis, Belt & Buckle
+        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.32), suitMat);
+        pelvis.position.set(0, 0.92, 0); pelvis.castShadow = true;
+        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.08, 0.39), leatherM);
+        belt.position.set(0, 0.98, 0);
+        const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.05), goldM);
+        buckle.position.set(0, 0.98, 0.205);
+
+        // Torso, Vest, Chest Core, Collar & Backpack
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.62, 0.34), suitMat);
+        torso.position.set(0, 1.28, 0); torso.castShadow = true;
+        const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.48, 0.08), armorMat);
+        vest.position.set(0, 1.31, 0.195); vest.castShadow = true;
+        const vestBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.48, 0.08), armorMat);
+        vestBack.position.set(0, 1.31, -0.185);
+        const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 12), visorMat);
+        chestCore.rotation.x = Math.PI / 2;
+        chestCore.position.set(0, 1.36, 0.252);
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.10, 12), plateMat);
+        collar.position.set(0, 1.62, 0);
+        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.20), plateMat);
+        pack.position.set(0, 1.32, -0.27); pack.castShadow = true;
+        const packStrip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.04), visorMat);
+        packStrip.position.set(0, 1.44, -0.37);
+
+        // Detailed Head (Robot for Neon Pulse, Aviator cap for Renegade, Tactical soldier for rest)
+        const headGroup = new THREE.Group();
+        headGroup.position.set(0, 1.72, 0);
+        const headHit = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), new THREE.MeshBasicMaterial({ visible: false }));
+        headHit.position.set(0, 0.16, 0);
+        headGroup.add(headHit);
+
+        if (isBot) {
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.125, 0.18, 10), plateMat);
+          neck.position.set(0, -0.02, 0);
+          const skull = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.33, 0.35), armorMat);
+          skull.position.set(0, 0.16, 0); skull.castShadow = true;
+          const visorH = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.06), darkMat);
+          visorH.position.set(0, 0.195, 0.185);
+          const visorB = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.05, 0.03), visorMat);
+          visorB.position.set(0, 0.195, 0.212);
+          const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.07), plateMat);
+          jaw.position.set(0, 0.065, 0.180);
+          [-0.195, 0.195].forEach(ex => {
+            const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.055, 10), plateMat);
+            pod.rotation.z = Math.PI / 2; pod.position.set(ex, 0.16, 0);
+            const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.012, 0.22, 6), trimMat);
+            ant.position.set(ex * 0.92, 0.36, 0);
+            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), visorMat);
+            tip.position.set(ex * 0.92, 0.48, 0);
+            headGroup.add(pod, ant, tip);
+          });
+          headGroup.add(neck, skull, visorH, visorB, jaw);
+        } else {
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.16, 12), skinMat);
+          neck.position.set(0, -0.02, 0);
+          const face = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), skinMat);
+          face.position.set(0, 0.15, 0); face.castShadow = true;
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.355, 0.125, 0.355), isRR ? leatherM : hairMat);
+          cap.position.set(0, 0.32, 0); cap.castShadow = true;
+          const goggleBand = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.048, 0.375), plateMat);
+          goggleBand.position.set(0, 0.275, 0);
+          [-0.08, 0.08].forEach(gx => {
+            const lens = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.058, 0.05), visorMat);
+            lens.position.set(gx, 0.285, 0.19);
+            const eye = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.025), darkMat);
+            eye.position.set(gx, 0.175, 0.172);
+            headGroup.add(lens, eye);
+          });
+          const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.018, 0.02), leatherM);
+          mouth.position.set(0, 0.068, 0.168);
+          headGroup.add(neck, face, cap, goggleBand, mouth);
+        }
+
+        // Legs & Arms
+        const legGeo = new THREE.BoxGeometry(0.24, 0.88, 0.26);
+        const legL = new THREE.Mesh(legGeo, suitMat); legL.position.set(-0.15, 0.44, 0); legL.castShadow = true;
+        const legR = new THREE.Mesh(legGeo, suitMat); legR.position.set(0.15, 0.44, 0); legR.castShadow = true;
+        const bootGeo = new THREE.BoxGeometry(0.26, 0.20, 0.30);
+        const bootL = new THREE.Mesh(bootGeo, plateMat); bootL.position.set(-0.15, 0.10, 0.03);
+        const bootR = new THREE.Mesh(bootGeo, plateMat); bootR.position.set(0.15, 0.10, 0.03);
+
+        const armGeo = new THREE.BoxGeometry(0.18, 0.62, 0.20);
+        const armL = new THREE.Mesh(armGeo, trimMat); armL.position.set(-0.39, 1.24, 0); armL.castShadow = true;
+        const armR = new THREE.Mesh(armGeo, trimMat); armR.position.set(0.39, 1.24, 0); armR.castShadow = true;
+        const pldGeo = new THREE.BoxGeometry(0.24, 0.16, 0.26);
+        const pldL = new THREE.Mesh(pldGeo, trimMat); pldL.position.set(-0.40, 1.50, 0);
+        const pldR = new THREE.Mesh(pldGeo, trimMat); pldR.position.set(0.40, 1.50, 0);
+
+        // Simple rifle prop in right hand
+        const gunProp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.68), darkMat);
+        gunProp.position.set(0.39, 1.16, 0.34);
+
+        group.add(pelvis, belt, buckle, torso, vest, vestBack, chestCore, collar, pack, packStrip, headGroup, legL, legR, bootL, bootR, armL, armR, pldL, pldR, gunProp, createNametagSprite(name));
         return {
-          group, torso, head,
-          legL: clonedLegL, legR: clonedLegR, armL: clonedArmL, armR: clonedArmR,
+          group, torso, head: headHit, legL, legR, armL, armR,
           armorMat, plateMat, suitMat, trimMat, visorMat,
-          clonedBodyRoot, clonedRoot: cloned,
           skinId: sk.id
         };
       }
@@ -6364,7 +6463,9 @@
       function spawnRemotePlayer(name) {
         const built = buildStyledTrooperGroup('vanguard', name);
         const spawnZ = state.pvpRole === 'host' ? -24 : 24;
+        built.group.visible = true;
         built.group.position.set(0, 0, spawnZ);
+        built.group.rotation.y = state.pvpRole === 'host' ? 0 : Math.PI;
         scene.add(built.group);
         const enemy = {
           isRemotePlayer: true,
@@ -7548,7 +7649,17 @@
           let type = 'trooper';
           if (waveNum >= 2 && i % 4 === 1) type = 'scout';
           if (waveNum >= 3 && i % 5 === 0) type = 'heavy';
-          spawnEnemy(type, sp);
+          // Randomize bot spawn across open arena (>= 15m from player) so waves never feel identical
+          let rSp = sp;
+          for (let attempt = 0; attempt < 12; attempt++) {
+            const rx = (Math.random() - 0.5) * 62;
+            const rz = (Math.random() - 0.5) * 62;
+            if (Math.hypot(rx - state.pos.x, rz - state.pos.z) > 15) {
+              rSp = new THREE.Vector3(rx, 0, rz);
+              break;
+            }
+          }
+          spawnEnemy(type, rSp);
         }
 
         // Spawn 2 pickups per wave if fewer than 4 active
@@ -7569,9 +7680,10 @@
         new THREE.Vector3(  0, 2.2,   4)
       ];
 
-      function spawnPickup(kind) {
-        const spot = PICKUP_SPOTS[Math.floor(Math.random() * PICKUP_SPOTS.length)].clone();
-        spot.x += (Math.random() - 0.5) * 2.2;
+      function spawnPickup(kind, optPos) {
+        const safeKind = kind === 'health' ? 'health' : 'shield';
+        const spot = optPos ? optPos.clone() : PICKUP_SPOTS[Math.floor(Math.random() * PICKUP_SPOTS.length)].clone();
+        if (!optPos) spot.x += (Math.random() - 0.5) * 2.2;
         const group = new THREE.Group();
         const ringColor = kind === 'health' ? 0xef4444 : 0x38bdf8;
         const ring = new THREE.Mesh(
@@ -7944,9 +8056,24 @@
         }
 
         if (enemy.hp <= 0) {
-          // Kill enemy
-          scene.remove(enemy.group);
-          spawnParticles(enemy.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), enemy.def.bodyColor, 18, 11);
+          // Collapse enemy flat onto the ground instead of removing instantly
+          if (!Array.isArray(state.corpses)) state.corpses = [];
+          const fallDir = Math.random() < 0.5 ? -1 : 1;
+          enemy.group.traverse(o => { if (o.userData) { o.userData.enemy = null; o.userData.isHead = false; } });
+          state.corpses.push({
+            group: enemy.group,
+            baseY: enemy.pos.y || 0,
+            startRotX: enemy.group.rotation.x || 0,
+            targetRotX: fallDir * (Math.PI / 2 - 0.04),
+            yawJitter: (Math.random() - 0.5) * 0.45,
+            startYaw: enemy.group.rotation.y || 0,
+            prog: 0
+          });
+          while (state.corpses.length > 18) {
+            const old = state.corpses.shift();
+            if (old && old.group) scene.remove(old.group);
+          }
+          spawnParticles(enemy.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), enemy.def.bodyColor, 16, 10);
           const idx = state.enemies.indexOf(enemy);
           if (idx >= 0) state.enemies.splice(idx, 1);
 
@@ -7965,17 +8092,9 @@
           );
 
           // Chance to drop pickup
-          if (Math.random() < 0.25 && state.pickups.length < 6) {
-            const kind = state.hp < 65 ? 'health' : 'ammo';
-            const group = new THREE.Group();
-            const color = kind === 'health' ? 0x22c55e : 0x38bdf8;
-            group.add(new THREE.Mesh(
-              new THREE.BoxGeometry(0.55, 0.55, 0.55),
-              new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.45 })
-            ));
-            group.position.set(enemy.pos.x, 0.7, enemy.pos.z);
-            scene.add(group);
-            state.pickups.push({ kind, group, baseY: 0.7, t: 0 });
+          if (Math.random() < 0.30 && state.pickups.length < 6) {
+            const dropKind = state.hp < 65 ? 'health' : 'shield';
+            spawnPickup(dropKind, new THREE.Vector3(enemy.pos.x, 0.78, enemy.pos.z));
           }
 
           const hostilesRemaining = (state.gameMode === 'zonewars' && state.zwFormat === 'teams')
@@ -8782,6 +8901,10 @@
         state.tracers.forEach(t => scene.remove(t.line));
         state.particles.forEach(p => scene.remove(p.mesh));
         state.pickups.forEach(p => scene.remove(p.group));
+        if (Array.isArray(state.corpses)) {
+          state.corpses.forEach(c => { if (c && c.group) scene.remove(c.group); });
+        }
+        state.corpses = [];
         state.enemies = [];
         state.enemyBullets = [];
         state.rockets.forEach(rk => scene.remove(rk.mesh));
@@ -9642,10 +9765,69 @@
       let gpPrevBtns = {};
       let gpWasFiring = false, gpWasAds = false;
 
+      let gpConnected = false;
+      let aimAssistMode = 'auto';
+      try { aimAssistMode = localStorage.getItem('nightfort_aim_assist_v1') || 'auto'; } catch (e) {}
+      let _gpNavCd = 0;
+      const _selAA = document.getElementById('sel-aim-assist');
+      if (_selAA) {
+        _selAA.value = aimAssistMode;
+        _selAA.addEventListener('change', () => {
+          aimAssistMode = _selAA.value;
+          try { localStorage.setItem('nightfort_aim_assist_v1', aimAssistMode); } catch (e) {}
+          showToast('Aim Assist: ' + aimAssistMode.toUpperCase());
+        });
+      }
+      function getAimAssistStrength() {
+        if (aimAssistMode === 'off') return 0;
+        if (aimAssistMode === 'high') return 1.0;
+        if (aimAssistMode === 'light') return 0.30;
+        // auto: High for controller or mobile touch, Light for keyboard/mouse
+        return (gpConnected || state.touchEnabled) ? 1.0 : 0.30;
+      }
+      function applyAimAssist(dt) {
+        const str = getAimAssistStrength();
+        if (str <= 0 || state.phase !== 'playing' || !Array.isArray(state.enemies) || state.enemies.length === 0) return;
+        let bestAngle = gpConnected || state.touchEnabled ? 0.24 : 0.12;
+        let bestYawDiff = 0, bestPitchDiff = 0, found = false;
+        const eyeY = state.pos.y + 1.66;
+        for (let i = 0; i < state.enemies.length; i++) {
+          const e = state.enemies[i];
+          if (!e || e.team === 'ally' || !e.pos) continue;
+          const dx = e.pos.x - state.pos.x;
+          const dz = e.pos.z - state.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist < 1.2 || dist > 65) continue;
+          const targetYaw = Math.atan2(-dx, -dz);
+          let dyaw = targetYaw - state.yaw;
+          while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+          while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+          const dy = (e.pos.y + 1.35) - eyeY;
+          const targetPitch = Math.atan2(dy, dist);
+          const dpitch = targetPitch - state.pitch;
+          const ang = Math.hypot(dyaw, dpitch);
+          if (ang < bestAngle) {
+            bestAngle = ang;
+            bestYawDiff = dyaw;
+            bestPitchDiff = dpitch;
+            found = true;
+          }
+        }
+        if (found) {
+          const pull = Math.min(1, dt * (firing || state.ads ? 7.5 : 3.2) * str);
+          state.yaw += bestYawDiff * pull;
+          state.pitch = Math.max(-1.25, Math.min(1.25, state.pitch + bestPitchDiff * pull * 0.75));
+        }
+      }
+
       window.addEventListener('gamepadconnected', (e) => {
+        gpConnected = true;
+        document.body.classList.add('gp-connected');
         showToast('Controller connected: ' + (e.gamepad && e.gamepad.id ? e.gamepad.id.split('(')[0].trim() : 'Xbox Controller'));
       });
       window.addEventListener('gamepaddisconnected', () => {
+        gpConnected = false;
+        document.body.classList.remove('gp-connected');
         gpMoveX = 0; gpMoveZ = 0; gpSprint = false; gpSlide = false;
         if (gpWasFiring) { firing = false; gpWasFiring = false; }
         if (gpWasAds) { state.ads = false; gpWasAds = false; }
@@ -9722,6 +9904,39 @@
           gpMoveX = 0; gpMoveZ = 0; gpSprint = false; gpSlide = false;
           if (gpWasFiring) { firing = false; gpWasFiring = false; }
           if (gpWasAds) { state.ads = false; gpWasAds = false; }
+          if (state.phase === 'menu') {
+            _gpNavCd = Math.max(0, _gpNavCd - dt);
+            const tabs = Array.from(document.querySelectorAll('.fn-tab'));
+            const curTabIdx = tabs.findIndex(t => t.classList.contains('active'));
+            const lsX = gpDeadzone(gp.axes[0] || 0, 0.45);
+            if ((justPressed(5) || justPressed(15) || (lsX > 0.5 && _gpNavCd <= 0)) && tabs.length) {
+              tabs[(curTabIdx + 1) % tabs.length].click();
+              _gpNavCd = 0.28;
+            } else if ((justPressed(4) || justPressed(14) || (lsX < -0.5 && _gpNavCd <= 0)) && tabs.length) {
+              tabs[(curTabIdx - 1 + tabs.length) % tabs.length].click();
+              _gpNavCd = 0.28;
+            }
+            if (justPressed(3)) {
+              const sb = document.getElementById('btn-start');
+              if (sb) sb.click();
+            }
+            if (justPressed(0)) {
+              const sb = document.getElementById('btn-start');
+              if (sb) sb.click();
+            }
+            if (justPressed(2)) {
+              const fd = document.getElementById('friends-drawer');
+              if (fd) fd.classList.toggle('closed');
+            }
+            if (justPressed(1)) {
+              const fd = document.getElementById('friends-drawer');
+              if (fd && !fd.classList.contains('closed')) {
+                fd.classList.add('closed');
+              } else if (tabs.length) {
+                tabs[0].click();
+              }
+            }
+          }
         }
 
         const nextPrev = {};
@@ -9734,6 +9949,18 @@
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         pollXboxGamepad(dt);
+        applyAimAssist(dt);
+        if (Array.isArray(state.corpses) && state.corpses.length > 0) {
+          for (let ci = 0; ci < state.corpses.length; ci++) {
+            const c = state.corpses[ci];
+            if (!c || c.prog >= 1) continue;
+            c.prog = Math.min(1, c.prog + dt * 3.1);
+            const ease = 1 - Math.pow(1 - c.prog, 3);
+            c.group.rotation.x = c.startRotX + (c.targetRotX - c.startRotX) * ease;
+            c.group.rotation.y = c.startYaw + c.yawJitter * ease;
+            c.group.position.y = c.baseY + 0.24 * ease;
+          }
+        }
 
         if (state.phase === 'playing') {
           if (state.gameMode === 'zonewars') {
@@ -9887,6 +10114,13 @@
         <button type="button" class="eb-btn close" id="eb-btn-close">CLOSE</button>
       </div>
     </div>
+  </div>
+  <div id="xb-lobby-bar">
+    <span><span class="xb-btn xb-y">Y</span> Ready</span>
+    <span><span class="xb-btn xb-a">A</span> Select</span>
+    <span><span class="xb-btn xb-x">X</span> Friends</span>
+    <span><span class="xb-btn xb-b">B</span> Back</span>
+    <span><kbd>LB/RB</kbd> Tabs</span>
   </div>
 </body>
 </html>
