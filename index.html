@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z' fill='%230f2b66' stroke='%23facc15' stroke-width='4'/%3E%3Cpath d='M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z' fill='%23facc15'/%3E%3C/svg%3E" />
-  <title>NIGHTFORT v1.49 — Tactical Shooter</title>
+  <title>NIGHTFORT v1.50 — Tactical Shooter</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2762,7 +2762,7 @@
   <!-- Start Screen (Fortnite-Inspired Lobby) -->
   <div class="overlay" id="start-overlay">
     <div class="fn-topbar">
-      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.49</span></div>
+      <div class="fn-logo"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><path d="M32 4L8 14v18c0 14.5 10.2 26.5 24 30 13.8-3.5 24-15.5 24-30V14L32 4z" fill="#0f2b66" stroke="#facc15" stroke-width="4.5"/><path d="M38 19a14 14 0 1 0 0 26 11 11 0 1 1 0-26z" fill="#facc15"/></svg><span>NIGHTFORT</span><span class="nf-ver">v1.50</span></div>
       <div class="fn-tabs">
         <button class="fn-tab active" data-tab="play"><span>LOBBY</span></button>
         <button class="fn-tab" data-tab="loadout"><span>LOCKER</span></button>
@@ -2787,10 +2787,17 @@
 
     <div class="fn-nameplate" id="fn-nameplate">
       <div class="fn-np-row">
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="#facc15" style="vertical-align:-2px;"><path d="M2 18L4 7l5 4 3-6 3 6 5-4 2 11H2z"/></svg>
+        <svg id="local-leader-crown" viewBox="0 0 24 24" width="14" height="14" fill="#facc15" style="vertical-align:-2px;"><path d="M2 18L4 7l5 4 3-6 3 6 5-4 2 11H2z"/></svg>
         <span id="lobby-player-name">NIGHTFORT_PLAYER</span><span id="lobby-name-banner" style="display:inline-flex;align-items:center;margin-left:6px;vertical-align:middle;"></span>
       </div>
       <div class="fn-ready">Ready · Drag to rotate</div>
+    </div>
+    <div class="fn-nameplate" id="fn-partner-nameplate" style="display:none;">
+      <div class="fn-np-row">
+        <svg id="partner-leader-crown" viewBox="0 0 24 24" width="14" height="14" fill="#facc15" style="vertical-align:-2px;display:none;"><path d="M2 18L4 7l5 4 3-6 3 6 5-4 2 11H2z"/></svg>
+        <span id="lobby-partner-name"></span><span id="lobby-partner-banner" style="display:inline-flex;align-items:center;margin-left:6px;vertical-align:middle;"></span>
+      </div>
+      <div class="fn-ready" id="lobby-partner-status">Not Ready</div>
     </div>
 
     <!-- Left Season & Challenges Card -->
@@ -5356,6 +5363,14 @@
         }
       }
 
+      function myProfileMeta() {
+        return {
+          skinId: selectedSkinId || 'vanguard',
+          bannerIcon: (typeof selectedBannerIcon !== 'undefined' && selectedBannerIcon) || 'shield',
+          bannerColor: (typeof selectedBannerColor !== 'undefined' && selectedBannerColor) || '#facc15'
+        };
+      }
+
       function applySkinToPlayer(skinId) {
         const sk = SKINS.find(x => x.id === skinId) || SKINS[0];
         selectedSkinId = sk.id;
@@ -6300,150 +6315,121 @@
         }
       }
 
+      function updateLobbyNameplates() {
+        const localCrown = document.getElementById('local-leader-crown');
+        const pWrap = document.getElementById('fn-partner-nameplate');
+        const pCrown = document.getElementById('partner-leader-crown');
+        const pName = document.getElementById('lobby-partner-name');
+        const pBanner = document.getElementById('lobby-partner-banner');
+        const pStatus = document.getElementById('lobby-partner-status');
+        if (!activeParty || !activeParty.partner) {
+          if (localCrown) localCrown.style.display = '';
+          if (pWrap) pWrap.style.display = 'none';
+          return;
+        }
+        const isLocalLeader = activeParty.role === 'host';
+        if (localCrown) localCrown.style.display = isLocalLeader ? '' : 'none';
+        if (pCrown) pCrown.style.display = isLocalLeader ? 'none' : '';
+        if (pName) pName.textContent = activeParty.partner;
+        if (pBanner && typeof renderBannerSvg === 'function') {
+          pBanner.innerHTML = renderBannerSvg(activeParty.partnerBannerIcon || 'shield', activeParty.partnerBannerColor || '#facc15', 20);
+        }
+        if (pStatus) {
+          pStatus.textContent = partnerPartyReady ? 'Ready' : 'Not Ready';
+          pStatus.style.color = partnerPartyReady ? '#4ade80' : '#94a3b8';
+        }
+        if (pWrap) {
+          const isLobbyVisible = state.phase === 'menu' && document.getElementById('fn-nameplate').style.opacity !== '0';
+          pWrap.style.display = isLobbyVisible ? 'flex' : 'none';
+        }
+      }
+
       function removePartnerFromLobby() {
         if (partnerLobbyMesh) {
           lobbyGroup.remove(partnerLobbyMesh);
           partnerLobbyMesh = null;
         }
+        updateLobbyNameplates();
       }
 
       function createNametagSprite(text) {
         const c = document.createElement('canvas');
-        c.width = 256; c.height = 64;
+        c.width = 256; c.height = 56;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = 'rgba(10, 18, 36, 0.82)';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 4;
-        ctx.fillRect(8, 10, 240, 44);
-        ctx.strokeRect(8, 10, 240, 44);
-        ctx.font = 'bold 28px "Lexend", Arial, sans-serif';
+        ctx.fillStyle = 'rgba(10, 18, 36, 0.72)';
+        ctx.fillRect(16, 8, 224, 38);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(16, 44, 224, 3);
+        ctx.font = 'bold 24px "Lexend", Arial, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(text || 'Player').slice(0, 14), 128, 33);
+        ctx.fillText(String(text || 'Player').slice(0, 14), 128, 27);
         const tex = new THREE.CanvasTexture(c);
         const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
         const sp = new THREE.Sprite(mat);
-        sp.scale.set(2.1, 0.52, 1);
-        sp.position.set(0, 2.55, 0);
+        sp.scale.set(1.45, 0.32, 1);
+        sp.position.set(0, 2.38, 0);
         return sp;
       }
 
-      function buildStyledTrooperGroup(skinId, name) {
+      // Clones the EXACT playerMesh with isolated materials so remote players look 100% identical to local skins
+      function buildStyledTrooperGroup(skinId, name, opts = {}) {
         const sk = SKINS.find(x => x.id === skinId) || SKINS[0];
-        const isBot = sk.id === 'neon';
-        const isRR  = sk.id === 'renegade' || sk.id === 'renegade_3d';
-        const group = new THREE.Group();
-        group.visible = true;
+        const prevSkin = selectedSkinId;
+        const prevVis = playerMesh.visible;
+        const prevPos = playerMesh.position.clone();
+        const prevRot = playerMesh.rotation.clone();
+        const prevScale = playerMesh.scale.clone();
 
-        const armorMat  = new THREE.MeshStandardMaterial({ color: sk.armor, roughness: isBot ? 0.28 : 0.42, metalness: isBot ? 0.78 : 0.35 });
-        const plateMat  = new THREE.MeshStandardMaterial({ color: sk.plate, roughness: isBot ? 0.22 : 0.38, metalness: isBot ? 0.85 : 0.45 });
-        const suitMat   = new THREE.MeshStandardMaterial({ color: sk.suit,  roughness: 0.65, metalness: 0.15 });
-        const trimMat   = new THREE.MeshStandardMaterial({ color: sk.trim,  roughness: 0.35, metalness: 0.45 });
-        const visorMat  = new THREE.MeshStandardMaterial({ color: sk.visor, emissive: sk.visor, emissiveIntensity: isBot ? 1.15 : 0.65 });
-        const leatherM  = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.78, metalness: 0.08 });
-        const goldM     = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.32, metalness: 0.75 });
-        const skinMat   = new THREE.MeshStandardMaterial({ color: 0xf1c29e, roughness: 0.72, metalness: 0.04 });
-        const hairMat   = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.85 });
-        const darkMat   = new THREE.MeshStandardMaterial({ color: 0x090f1d, roughness: 0.38, metalness: 0.85 });
-
-        // Pelvis, Belt & Buckle
-        const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.22, 0.32), suitMat);
-        pelvis.position.set(0, 0.92, 0); pelvis.castShadow = true;
-        const belt = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.08, 0.39), leatherM);
-        belt.position.set(0, 0.98, 0);
-        const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.09, 0.05), goldM);
-        buckle.position.set(0, 0.98, 0.205);
-
-        // Torso, Vest, Chest Core, Collar & Backpack
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.62, 0.34), suitMat);
-        torso.position.set(0, 1.28, 0); torso.castShadow = true;
-        const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.48, 0.08), armorMat);
-        vest.position.set(0, 1.31, 0.195); vest.castShadow = true;
-        const vestBack = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.48, 0.08), armorMat);
-        vestBack.position.set(0, 1.31, -0.185);
-        const chestCore = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.05, 12), visorMat);
-        chestCore.rotation.x = Math.PI / 2;
-        chestCore.position.set(0, 1.36, 0.252);
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.10, 12), plateMat);
-        collar.position.set(0, 1.62, 0);
-        const pack = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.48, 0.20), plateMat);
-        pack.position.set(0, 1.32, -0.27); pack.castShadow = true;
-        const packStrip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.04), visorMat);
-        packStrip.position.set(0, 1.44, -0.37);
-
-        // Detailed Head (Robot for Neon Pulse, Aviator cap for Renegade, Tactical soldier for rest)
-        const headGroup = new THREE.Group();
-        headGroup.position.set(0, 1.72, 0);
-        const headHit = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.44, 0.44), new THREE.MeshBasicMaterial({ visible: false }));
-        headHit.position.set(0, 0.16, 0);
-        headGroup.add(headHit);
-
-        if (isBot) {
-          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.125, 0.18, 10), plateMat);
-          neck.position.set(0, -0.02, 0);
-          const skull = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.33, 0.35), armorMat);
-          skull.position.set(0, 0.16, 0); skull.castShadow = true;
-          const visorH = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.11, 0.06), darkMat);
-          visorH.position.set(0, 0.195, 0.185);
-          const visorB = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.05, 0.03), visorMat);
-          visorB.position.set(0, 0.195, 0.212);
-          const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.11, 0.07), plateMat);
-          jaw.position.set(0, 0.065, 0.180);
-          [-0.195, 0.195].forEach(ex => {
-            const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.055, 10), plateMat);
-            pod.rotation.z = Math.PI / 2; pod.position.set(ex, 0.16, 0);
-            const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.012, 0.22, 6), trimMat);
-            ant.position.set(ex * 0.92, 0.36, 0);
-            const tip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), visorMat);
-            tip.position.set(ex * 0.92, 0.48, 0);
-            headGroup.add(pod, ant, tip);
-          });
-          headGroup.add(neck, skull, visorH, visorB, jaw);
-        } else {
-          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.16, 12), skinMat);
-          neck.position.set(0, -0.02, 0);
-          const face = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), skinMat);
-          face.position.set(0, 0.15, 0); face.castShadow = true;
-          const cap = new THREE.Mesh(new THREE.BoxGeometry(0.355, 0.125, 0.355), isRR ? leatherM : hairMat);
-          cap.position.set(0, 0.32, 0); cap.castShadow = true;
-          const goggleBand = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.048, 0.375), plateMat);
-          goggleBand.position.set(0, 0.275, 0);
-          [-0.08, 0.08].forEach(gx => {
-            const lens = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.058, 0.05), visorMat);
-            lens.position.set(gx, 0.285, 0.19);
-            const eye = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.042, 0.025), darkMat);
-            eye.position.set(gx, 0.175, 0.172);
-            headGroup.add(lens, eye);
-          });
-          const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.018, 0.02), leatherM);
-          mouth.position.set(0, 0.068, 0.168);
-          headGroup.add(neck, face, cap, goggleBand, mouth);
+        if (sk.id === 'renegade_3d' && typeof loadRenegade3dModel === 'function') {
+          loadRenegade3dModel();
         }
 
-        // Legs & Arms
-        const legGeo = new THREE.BoxGeometry(0.24, 0.88, 0.26);
-        const legL = new THREE.Mesh(legGeo, suitMat); legL.position.set(-0.15, 0.44, 0); legL.castShadow = true;
-        const legR = new THREE.Mesh(legGeo, suitMat); legR.position.set(0.15, 0.44, 0); legR.castShadow = true;
-        const bootGeo = new THREE.BoxGeometry(0.26, 0.20, 0.30);
-        const bootL = new THREE.Mesh(bootGeo, plateMat); bootL.position.set(-0.15, 0.10, 0.03);
-        const bootR = new THREE.Mesh(bootGeo, plateMat); bootR.position.set(0.15, 0.10, 0.03);
+        // Apply target skin to playerMesh temporarily, clone it, then isolate every material
+        applySkinToPlayer(sk.id);
+        playerMesh.visible = true;
+        playerMesh.position.set(0, 0, 0);
+        playerMesh.rotation.set(0, 0, 0);
+        playerMesh.scale.set(1, 1, 1);
 
-        const armGeo = new THREE.BoxGeometry(0.18, 0.62, 0.20);
-        const armL = new THREE.Mesh(armGeo, trimMat); armL.position.set(-0.39, 1.24, 0); armL.castShadow = true;
-        const armR = new THREE.Mesh(armGeo, trimMat); armR.position.set(0.39, 1.24, 0); armR.castShadow = true;
-        const pldGeo = new THREE.BoxGeometry(0.24, 0.16, 0.26);
-        const pldL = new THREE.Mesh(pldGeo, trimMat); pldL.position.set(-0.40, 1.50, 0);
-        const pldR = new THREE.Mesh(pldGeo, trimMat); pldR.position.set(0.40, 1.50, 0);
+        const clone = playerMesh.clone(true);
+        clone.visible = true;
+        clone.traverse(obj => {
+          if (obj.isMesh && obj.material) {
+            if (Array.isArray(obj.material)) obj.material = obj.material.map(m => m.clone());
+            else obj.material = obj.material.clone();
+          }
+        });
 
-        // Simple rifle prop in right hand
-        const gunProp = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.68), darkMat);
-        gunProp.position.set(0.39, 1.16, 0.34);
+        // Immediately restore local player's exact skin, visibility, and transform
+        applySkinToPlayer(prevSkin);
+        playerMesh.visible = prevVis;
+        playerMesh.position.copy(prevPos);
+        playerMesh.rotation.copy(prevRot);
+        playerMesh.scale.copy(prevScale);
 
-        group.add(pelvis, belt, buckle, torso, vest, vestBack, chestCore, collar, pack, packStrip, headGroup, legL, legR, bootL, bootR, armL, armR, pldL, pldR, gunProp, createNametagSprite(name));
+        const group = new THREE.Group();
+        group.visible = true;
+        group.add(clone);
+
+        // Hitboxes for 1v1 PvP raycasting
+        const torsoHit = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.35, 0.45), new THREE.MeshBasicMaterial({ visible: false }));
+        torsoHit.position.set(0, 1.0, 0);
+        const headHit = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.46, 0.46), new THREE.MeshBasicMaterial({ visible: false }));
+        headHit.position.set(0, 1.88, 0);
+        group.add(torsoHit, headHit);
+
+        // Only attach a compact 3D sprite nametag in-game (lobby uses matching HTML #fn-partner-nameplate)
+        if (opts.showNametag && name) {
+          group.add(createNametagSprite(name));
+        }
+
         return {
-          group, torso, head: headHit, legL, legR, armL, armR,
-          armorMat, plateMat, suitMat, trimMat, visorMat,
+          group,
+          model: clone,
+          torso: torsoHit,
+          head: headHit,
           skinId: sk.id
         };
       }
@@ -6451,31 +6437,40 @@
       function syncPartnerInLobby() {
         removePartnerFromLobby();
         if (!activeParty || !activeParty.partner) return;
-        const built = buildStyledTrooperGroup(activeParty.partnerSkinId || 'vanguard', activeParty.partner);
+        const built = buildStyledTrooperGroup(activeParty.partnerSkinId || 'vanguard', activeParty.partner, { showNametag: false });
         const g = built.group;
-        // LOCAL to lobbyGroup (which is already at y = -120)! Put partner right on the right pedestal!
+        // LOCAL to lobbyGroup (which sits at y = -120) — place partner right on the right pedestal facing camera
         g.position.set(2.95, 0.16, -0.65);
-        g.rotation.y = -0.35;
+        g.rotation.y = Math.PI - 0.28;
         lobbyGroup.add(g);
         partnerLobbyMesh = g;
+        updateLobbyNameplates();
       }
 
-      function spawnRemotePlayer(name) {
-        const built = buildStyledTrooperGroup('vanguard', name);
+      function spawnRemotePlayer(name, skinId) {
+        // Avoid duplicating if already spawned
+        for (let i = state.enemies.length - 1; i >= 0; i--) {
+          if (state.enemies[i].isRemotePlayer) {
+            scene.remove(state.enemies[i].group);
+            state.enemies.splice(i, 1);
+          }
+        }
+        const targetSkin = skinId || (activeParty && activeParty.partnerSkinId) || 'vanguard';
+        const built = buildStyledTrooperGroup(targetSkin, name, { showNametag: true });
         const spawnZ = state.pvpRole === 'host' ? -24 : 24;
+        const spawnYaw = state.pvpRole === 'host' ? Math.PI : 0;
         built.group.visible = true;
         built.group.position.set(0, 0, spawnZ);
-        built.group.rotation.y = state.pvpRole === 'host' ? 0 : Math.PI;
+        built.group.rotation.y = spawnYaw;
         scene.add(built.group);
         const enemy = {
           isRemotePlayer: true,
           def: { label: name, bodyColor: SKINS[0].armor, score: 250, speed: 0, fireRate: 99, damage: 0 },
           ...built,
-          bodyMat: built.armorMat,
-          skinId: 'vanguard',
+          skinId: built.skinId,
           pos: new THREE.Vector3(0, 0, spawnZ),
           targetPos: new THREE.Vector3(0, 0, spawnZ),
-          targetYaw: 0,
+          targetYaw: spawnYaw,
           hp: 100, maxHp: 100, shield: 100, maxShield: 100,
           flashTimer: 0, shootTimer: 99, walkPhase: 0, strafeDir: 1, strafeTimer: 2,
           team: 'enemy'
@@ -6493,7 +6488,7 @@
         const rid = activeParty.roomId;
         const partner = activeParty.partner;
         if (activeParty.role === 'host') {
-          sendPartySignal({ type: 'pvp_start', roomId: rid, from: currentUser ? currentUser.username : 'Player', to: partner });
+          sendPartySignal({ type: 'pvp_start', roomId: rid, from: currentUser ? currentUser.username : 'Player', to: partner, ...myProfileMeta() });
           startPartyPvP(rid, partner, 'host');
         }
       }
@@ -6510,9 +6505,9 @@
         myPartyReady = false;
         partnerPartyReady = false;
         updateReadyButtonUI();
+        updateLobbyNameplates();
         if (typeof joinPhotonRealtimeRoom === 'function') joinPhotonRealtimeRoom(roomId);
         startGame();
-        spawnRemotePlayer(state.pvpOpponent);
         showToast(`1v1 Duel vs ${state.pvpOpponent}!`);
       }
 
@@ -6612,14 +6607,14 @@
         partyInvites = partyInvites.filter(x => x.roomId !== inv.roomId);
         state.gameMode = '1v1';
         if (typeof updateModeLabels === 'function') updateModeLabels();
-        activeParty = { roomId: inv.roomId, partner: inv.from, role: 'guest' };
+        activeParty = { roomId: inv.roomId, partner: inv.from, role: 'guest', partnerSkinId: inv.skinId || 'vanguard', partnerBannerIcon: inv.bannerIcon || 'shield', partnerBannerColor: inv.bannerColor || '#facc15' };
         _partyJoinConfirmed = false;
         myPartyReady = false;
         partnerPartyReady = false;
         hidePartyPopup();
         if (typeof syncPartnerInLobby === 'function') syncPartnerInLobby();
         if (typeof updateReadyButtonUI === 'function') updateReadyButtonUI();
-        sendPartySignal({ type: 'party_accept', roomId: inv.roomId, from: currentUser.username, to: inv.from });
+        sendPartySignal({ type: 'party_accept', roomId: inv.roomId, from: currentUser.username, to: inv.from, ...myProfileMeta() });
         if (typeof joinPhotonRealtimeRoom === 'function') joinPhotonRealtimeRoom(inv.roomId);
         showToast(`Joined ${inv.from}'s party! Ready up to launch.`);
         const drawer = document.getElementById('friends-drawer');
@@ -6714,7 +6709,7 @@
         } else if (msg.type === 'party_invite' && currentUser) {
           if (msg.to && msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
             if (!partyInvites.some(x => x.roomId === msg.roomId)) {
-              partyInvites.push({ from: msg.from, roomId: msg.roomId });
+              partyInvites.push({ from: msg.from, roomId: msg.roomId, skinId: msg.skinId, bannerIcon: msg.bannerIcon, bannerColor: msg.bannerColor });
             }
             showPartyPopup({ from: msg.from, roomId: msg.roomId });
             showToast(`${msg.from} invited you to their party!`);
@@ -6724,7 +6719,7 @@
           if (!msg.to || msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
             const alreadySame = activeParty && activeParty.roomId === msg.roomId && activeParty.partner && activeParty.partner.toLowerCase() === msg.from.toLowerCase();
             if (!alreadySame) {
-              activeParty = { roomId: msg.roomId, partner: msg.from, role: 'host' };
+              activeParty = { roomId: msg.roomId, partner: msg.from, role: 'host', partnerSkinId: msg.skinId || 'vanguard', partnerBannerIcon: msg.bannerIcon || 'shield', partnerBannerColor: msg.bannerColor || '#facc15' };
               myPartyReady = false;
               partnerPartyReady = false;
               syncPartnerInLobby();
@@ -6734,7 +6729,7 @@
               if (drawer) drawer.classList.remove('closed');
               renderFriendsUI();
             }
-            sendPartySignal({ type: 'party_mode', roomId: msg.roomId, from: currentUser.username, to: msg.from, mode: state.gameMode });
+            sendPartySignal({ type: 'party_mode', roomId: msg.roomId, from: currentUser.username, to: msg.from, mode: state.gameMode, ...myProfileMeta() });
           }
         } else if (msg.type === 'party_leave' && activeParty && msg.roomId === activeParty.roomId) {
           showToast(`${msg.from} left the party.`);
@@ -6746,6 +6741,9 @@
           renderFriendsUI();
         } else if (msg.type === 'party_mode' && activeParty && msg.roomId === activeParty.roomId && currentUser && msg.from.toLowerCase() !== currentUser.username.toLowerCase()) {
           _partyJoinConfirmed = true;
+          if (msg.skinId) activeParty.partnerSkinId = msg.skinId;
+          if (msg.bannerIcon) activeParty.partnerBannerIcon = msg.bannerIcon;
+          if (msg.bannerColor) activeParty.partnerBannerColor = msg.bannerColor;
           state.gameMode = msg.mode;
           myPartyReady = false;
           partnerPartyReady = false;
@@ -6762,6 +6760,9 @@
               renderFriendsUI();
             } else return;
           }
+          if (msg.skinId) activeParty.partnerSkinId = msg.skinId;
+          if (msg.bannerIcon) activeParty.partnerBannerIcon = msg.bannerIcon;
+          if (msg.bannerColor) activeParty.partnerBannerColor = msg.bannerColor;
           partnerPartyReady = !!msg.ready;
           updateReadyButtonUI();
           syncPartnerInLobby();
@@ -6770,6 +6771,9 @@
           checkBothPartyReadyLaunch();
         } else if (msg.type === 'pvp_start' && currentUser) {
           if (activeParty && msg.roomId === activeParty.roomId && msg.from !== currentUser.username) {
+            if (msg.skinId) activeParty.partnerSkinId = msg.skinId;
+            if (msg.bannerIcon) activeParty.partnerBannerIcon = msg.bannerIcon;
+            if (msg.bannerColor) activeParty.partnerBannerColor = msg.bannerColor;
             startPartyPvP(msg.roomId, msg.from, 'guest');
           }
         } else if (msg.type === 'pvp_state' && state.pvpActive && msg.roomId === state.pvpRoomId && msg.from !== (currentUser && currentUser.username)) {
@@ -6780,20 +6784,16 @@
             if (typeof msg.hp === 'number') opp.hp = msg.hp;
             if (typeof msg.shield === 'number') opp.shield = msg.shield;
             if (msg.skinId && opp.skinId !== msg.skinId) {
-              const sk = SKINS.find(x => x.id === msg.skinId) || SKINS[0];
-              opp.skinId = sk.id;
-              opp.armorMat.color.setHex(sk.armor);
-              opp.plateMat.color.setHex(sk.plate);
-              opp.suitMat.color.setHex(sk.suit);
-              opp.trimMat.color.setHex(sk.trim);
-              opp.visorMat.color.setHex(sk.visor);
-              opp.visorMat.emissive.setHex(sk.visor);
-              const isBot = sk.id === 'neon';
-              opp.armorMat.metalness = isBot ? 0.78 : 0.35;
-              opp.armorMat.roughness = isBot ? 0.28 : 0.42;
-              opp.plateMat.metalness = isBot ? 0.85 : 0.45;
-              opp.plateMat.roughness = isBot ? 0.22 : 0.38;
-              opp.visorMat.emissiveIntensity = isBot ? 1.15 : 0.65;
+              const keepPos = opp.pos.clone();
+              const keepYaw = opp.group.rotation.y;
+              const keepHp = opp.hp, keepSh = opp.shield;
+              const refreshed = spawnRemotePlayer(opp.def.label, msg.skinId);
+              refreshed.pos.copy(keepPos);
+              refreshed.targetPos.copy(keepPos);
+              refreshed.group.position.copy(keepPos);
+              refreshed.group.rotation.y = keepYaw;
+              refreshed.hp = keepHp;
+              refreshed.shield = keepSh;
             }
           }
         } else if (msg.type === 'pvp_hit' && state.pvpActive && msg.roomId === state.pvpRoomId && currentUser && msg.to.toLowerCase() === currentUser.username.toLowerCase()) {
@@ -7050,7 +7050,7 @@
               const roomId = 'nf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
               state.gameMode = '1v1';
               if (typeof updateModeLabels === 'function') updateModeLabels();
-              sendPartySignal({ type: 'party_invite', roomId, from: currentUser.username, to: f.name });
+              sendPartySignal({ type: 'party_invite', roomId, from: currentUser.username, to: f.name, ...myProfileMeta() });
               showToast(photonChatConnected
                 ? `Sent party invite to ${f.name}!`
                 : `Sent party invite to ${f.name} (local tabs — Chat: ${photonChatStatus})`);
@@ -7586,7 +7586,13 @@
           if (_cdo) _cdo.classList.remove('show');
           if (stormChip) stormChip.style.display = 'none';
           if (state.pvpActive && state.pvpOpponent) {
-            spawnRemotePvPOpponent(state.pvpOpponent);
+            state.pos.set(0, 0, state.pvpRole === 'host' ? 24 : -24);
+            state.vel.set(0, 0, 0);
+            state.yaw = state.pvpRole === 'host' ? 0 : Math.PI;
+            state.pitch = 0;
+            spawnRemotePlayer(state.pvpOpponent, activeParty && activeParty.partnerSkinId);
+            showWaveBanner(`1V1 DUEL vs ${state.pvpOpponent}`);
+            updateHud();
             return;
           }
           showWaveBanner(`1V1 DUEL · ROUND ${waveNum}`);
@@ -9577,7 +9583,7 @@
       document.getElementById('btn-start').addEventListener('click', () => {
         if (activeParty && currentUser) {
           myPartyReady = !myPartyReady;
-          sendPartySignal({ type: 'party_ready', roomId: activeParty.roomId, from: currentUser.username, ready: myPartyReady });
+          sendPartySignal({ type: 'party_ready', roomId: activeParty.roomId, from: currentUser.username, ready: myPartyReady, ...myProfileMeta() });
           updateReadyButtonUI();
           syncPartnerInLobby();
           renderFriendsUI();
@@ -9601,6 +9607,7 @@
           if (key === 'loadout') renderBannerCustomizerUI();
           const isPlay = key === 'play';
           document.getElementById('fn-nameplate').style.opacity = isPlay ? '1' : '0';
+          updateLobbyNameplates();
           const lc = document.getElementById('fn-left-card');
           if (lc) { lc.style.opacity = isPlay ? '1' : '0'; lc.style.pointerEvents = isPlay ? 'auto' : 'none'; }
           const pa = document.querySelector('.fn-play-area');
@@ -9648,7 +9655,7 @@
           state.duelWins = 0;
           state.duelBotWins = 0;
           myPartyReady = true;
-          sendPartySignal({ type: 'party_ready', roomId: activeParty.roomId, from: currentUser ? currentUser.username : 'Player', ready: true });
+          sendPartySignal({ type: 'party_ready', roomId: activeParty.roomId, from: currentUser ? currentUser.username : 'Player', ready: true, ...myProfileMeta() });
           showToast(`Rematch started with ${activeParty.partner}!`);
           startGame();
           return;
@@ -9986,6 +9993,16 @@
           fpHolder.visible = false;
           playerMesh.position.set(0, -119.83, 0);
           playerMesh.rotation.y = lobbyCharYaw + Math.sin(state.orbitAngle * 0.45) * 0.04;
+          const _pnp = document.getElementById('fn-partner-nameplate');
+          if (_pnp && partnerLobbyMesh && activeParty && activeParty.partner && _pnp.style.display !== 'none') {
+            const _wp = new THREE.Vector3(2.95, -120 + 2.42, -0.65);
+            _wp.project(camera);
+            if (_wp.z < 1) {
+              _pnp.style.left = ((_wp.x * 0.5 + 0.5) * 100).toFixed(2) + '%';
+              _pnp.style.top = ((-_wp.y * 0.5 + 0.5) * 100).toFixed(2) + '%';
+              _pnp.style.transform = 'translate(-50%, -100%)';
+            }
+          }
           const br = Math.sin(state.orbitAngle * 2.1);
           pBodyRoot.position.y = br * 0.016;
           pBodyRoot.rotation.set(0, 0.06, 0);
